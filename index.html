@@ -41,6 +41,7 @@
 /* ───────── PWA shell: เก็บหน้าแอปไว้ในเครื่อง + เชื่อม Apps Script API ─────────
  * ในไฟล์นี้ไม่มีข้อมูลการเงินและไม่มีรหัสลับ — token ถูกใส่ในเครื่องตอนตั้งค่าเท่านั้น */
 var K = { conf: 'pwa-conf', html: 'pwa-app-html', newHtml: 'pwa-app-html-new' };
+var PIN_FAIL = 'pwa-pin-fail';
 var root = document.getElementById('root');
 
 function ls(k, v) {
@@ -56,10 +57,16 @@ function post(c, fn, args) {
   var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 30000);
   return fetch(c.url, { method: 'POST', redirect: 'follow', signal: ctl.signal,
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: c.token, fn: fn, args: args || [] }) })
-    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      return r.text().then(function (t) {
+        try { return JSON.parse(t); }
+        catch (x) { var e = new Error(NOT_JSON_MSG); e.notJson = true; throw e; } // ได้หน้าเว็บกลับมาแทนข้อมูล (เช่น หน้าล็อกอิน Google)
+      });
+    })
     .then(function (j) { clearTimeout(timer); if (!j.ok) { var e = new Error(j.error || 'เกิดข้อผิดพลาด'); e.auth = j.auth === false; throw e; } return j.data; },
           function (e) { clearTimeout(timer); throw e; });
 }
+var NOT_JSON_MSG = 'ลิงก์นี้ไม่ได้ส่งข้อมูลแอปกลับมา — ใน Apps Script ให้กด Deploy ใหม่ ตั้ง "Who has access" เป็น "Anyone" แล้วใช้ลิงก์ …/exec ที่ได้';
 
 async function sha(s) {
   var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -87,13 +94,13 @@ function showSetup(msg) {
     try {
       var c2 = { url: url, token: token };
       var html = await post(c2, 'getApp');
-      if (pin) { c2.salt = crypto.getRandomValues(new Uint32Array(2)).join('-'); c2.pin = await sha(c2.salt + pin); }
-      ls(K.conf, JSON.stringify(c2)); ls(K.html, html);
+      if (pin) { c2.salt = crypto.getRandomValues(new Uint32Array(2)).join('-'); c2.pin = await sha(c2.salt + pin); c2.pinLen = pin.length; }
+      ls(K.conf, JSON.stringify(c2)); ls(K.html, html); ls(PIN_FAIL, null);
       sessionStorage.setItem('pwa-unlocked', '1');
       render(html, c2);
     } catch (e) {
       btn.disabled = false; btn.textContent = 'เชื่อมต่อ';
-      err.textContent = e.auth ? 'token ไม่ถูกต้อง' : (e.name === 'TypeError' || e.name === 'AbortError') ? 'เชื่อมต่อไม่ได้ — ตรวจลิงก์และอินเทอร์เน็ต' : e.message;
+      err.textContent = e.auth ? 'token ไม่ถูกต้อง' : e.notJson ? NOT_JSON_MSG : (e.name === 'TypeError' || e.name === 'AbortError') ? 'เชื่อมต่อไม่ได้ — ตรวจลิงก์และอินเทอร์เน็ต' : e.message;
     }
   };
 }
@@ -105,15 +112,37 @@ function showPin(c) {
       '<input id="p" class="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off" autofocus>' +
       '<button id="go">ปลดล็อก</button><div class="err" id="e"></div>' +
       '<div class="hint center" style="margin-top:14px"><a href="#setup" onclick="location.hash=\'setup\';location.reload();return false" style="color:#6f7a90">ลืม PIN? ตั้งค่าใหม่</a></div>';
-    var tries = 0, inp = document.getElementById('p');
-    async function check() {
-      if ((await sha(c.salt + inp.value)) === c.pin) { sessionStorage.setItem('pwa-unlocked', '1'); resolve(); return; }
-      tries++; inp.value = '';
-      document.getElementById('e').textContent = 'PIN ไม่ถูกต้อง' + (tries >= 5 ? ' — รอ 30 วินาที' : '');
-      if (tries >= 5) { inp.disabled = true; setTimeout(function () { inp.disabled = false; tries = 0; }, 30000); }
+    var inp = document.getElementById('p'), btn = document.getElementById('go'), err = document.getElementById('e');
+    var len = c.pinLen || 6, busy = false, timer = null;
+    // จำนวนครั้งที่ผิดเก็บไว้ในเครื่อง รีเฟรชหน้าแล้วก็ยังล็อกอยู่
+    function fails() { try { return JSON.parse(ls(PIN_FAIL) || 'null') || { n: 0, locks: 0, until: 0 }; } catch (e) { return { n: 0, locks: 0, until: 0 }; } }
+    function lockState() {
+      var f = fails(), left = Math.ceil((f.until - Date.now()) / 1000);
+      clearTimeout(timer);
+      if (left > 0) {
+        inp.disabled = btn.disabled = true;
+        err.textContent = 'ใส่ PIN ผิดหลายครั้ง — รอ ' + (left >= 60 ? Math.ceil(left / 60) + ' นาที' : left + ' วินาที');
+        timer = setTimeout(lockState, 1000);
+        return true;
+      }
+      if (inp.disabled) { inp.disabled = btn.disabled = false; err.textContent = ''; inp.focus(); }
+      return false;
     }
-    document.getElementById('go').onclick = check;
-    inp.addEventListener('keyup', function (ev) { if (ev.key === 'Enter' || inp.value.length === 6) check(); });
+    async function check() {
+      if (busy || lockState() || !inp.value) return;
+      busy = true;
+      var ok = (await sha(c.salt + inp.value)) === c.pin;
+      busy = false;
+      if (ok) { ls(PIN_FAIL, null); sessionStorage.setItem('pwa-unlocked', '1'); clearTimeout(timer); resolve(); return; }
+      var f = fails(); f.n++; inp.value = '';
+      if (f.n >= 5) { f.locks++; f.n = 0; f.until = Date.now() + Math.min(30000 * Math.pow(2, f.locks - 1), 3600000); } // 30 วิ, 1 นาที, 2 นาที … สูงสุด 1 ชม.
+      ls(PIN_FAIL, JSON.stringify(f));
+      if (!lockState()) err.textContent = 'PIN ไม่ถูกต้อง (เหลืออีก ' + (5 - f.n) + ' ครั้ง)';
+    }
+    btn.onclick = check;
+    inp.addEventListener('input', function () { if (inp.value.length === len) check(); }); // พิมพ์ครบแล้วเช็คเอง (ใช้ได้กับคีย์บอร์ดมือถือทุกแบบ)
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') check(); });
+    lockState();
     setTimeout(function () { inp.focus(); }, 50);
   });
 }
@@ -277,7 +306,7 @@ function bridge(C) {
 
 /* ───────── วาดหน้าแอปจริง (Index.html จาก Apps Script) ───────── */
 function render(html, c) {
-  var inject = '<script>(' + bridge.toString() + ')(' + JSON.stringify({ url: c.url, token: c.token, pin: !!c.pin }) + ');<\/script>' +
+  var inject = '<script>(' + bridge.toString() + ')(' + JSON.stringify({ url: c.url, token: c.token, pin: !!c.pin }).replace(/</g, '\\u003c') + ');<\/script>' +
     '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">' +
     '<meta name="theme-color" content="#0b0f17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="การเงิน">';
   var out = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + inject; }) : inject + html;
@@ -296,7 +325,7 @@ function render(html, c) {
   var html = ls(K.html);
   if (!html) {
     try { html = await post(c, 'getApp'); ls(K.html, html); }
-    catch (e) { return showSetup(e.auth ? 'token ไม่ถูกต้อง — ใส่ใหม่' : 'ยังโหลดหน้าแอปไม่ได้ ต้องต่อเน็ตครั้งแรก'); }
+    catch (e) { return showSetup(e.auth ? 'token ไม่ถูกต้อง — ใส่ใหม่' : e.notJson ? NOT_JSON_MSG : 'ยังโหลดหน้าแอปไม่ได้ ต้องต่อเน็ตครั้งแรก'); }
   } else if (navigator.onLine) {
     // อัปเดตหน้าแอปเบื้องหลัง — ใช้ในการเปิดครั้งถัดไป
     post(c, 'getApp').then(function (h) { if (h && h !== html) ls(K.newHtml, h); }, function () {});
