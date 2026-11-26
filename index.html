@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="การเงิน">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>การเงินของฉัน</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(1200px 600px at 20% -10%, #1d2a4a 0%, #0b0f17 55%); color: #e8edf7;
+    font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+  .card { width: 100%; max-width: 380px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 24px; backdrop-filter: blur(12px); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: #9aa6bd; font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; color: #9aa6bd; margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 15px; }
+  input:focus { outline: 2px solid #5b8cff; border-color: transparent; }
+  button { width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #5b8cff, #8a5bff); color: #fff; font: inherit; font-weight: 600; font-size: 15px; }
+  button:disabled { opacity: .5; }
+  .err { color: #ff7a7a; font-size: 13px; min-height: 18px; margin-top: 12px; }
+  .pin { letter-spacing: 8px; text-align: center; font-size: 22px; }
+  .spin { width: 28px; height: 28px; border: 3px solid rgba(255,255,255,.15); border-top-color: #5b8cff; border-radius: 50%; animation: s 0.8s linear infinite; margin: 0 auto 14px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .center { text-align: center; }
+  .hint { font-size: 12px; color: #6f7a90; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="card" id="root"><div class="center"><div class="spin"></div><p>กำลังเปิดแอป…</p></div></div>
+
+<script>
+/* ───────── PWA shell: เก็บหน้าแอปไว้ในเครื่อง + เชื่อม Apps Script API ─────────
+ * ในไฟล์นี้ไม่มีข้อมูลการเงินและไม่มีรหัสลับ — token ถูกใส่ในเครื่องตอนตั้งค่าเท่านั้น */
+var K = { conf: 'pwa-conf', html: 'pwa-app-html', newHtml: 'pwa-app-html-new' };
+var root = document.getElementById('root');
+
+function ls(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+  } catch (e) { return null; }
+}
+function conf() { try { return JSON.parse(ls(K.conf) || 'null'); } catch (e) { return null; } }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function post(c, fn, args) {
+  var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 30000);
+  return fetch(c.url, { method: 'POST', redirect: 'follow', signal: ctl.signal,
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: c.token, fn: fn, args: args || [] }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { clearTimeout(timer); if (!j.ok) { var e = new Error(j.error || 'เกิดข้อผิดพลาด'); e.auth = j.auth === false; throw e; } return j.data; },
+          function (e) { clearTimeout(timer); throw e; });
+}
+
+async function sha(s) {
+  var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+}
+
+/* ───────── ตั้งค่าครั้งแรก ───────── */
+function showSetup(msg) {
+  var c = conf() || {};
+  root.innerHTML =
+    '<h1>เชื่อมต่อแอปการเงิน</h1><p>ใส่ครั้งเดียวในเครื่องนี้ ข้อมูลจะเก็บไว้ในโทรศัพท์เท่านั้น</p>' +
+    '<label>ลิงก์ API (Apps Script …/exec)</label><input id="u" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url || '') + '">' +
+    '<label>API token</label><input id="t" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง token ที่ได้จาก setupApiToken">' +
+    '<label>PIN เข้าแอป (ไม่บังคับ, 4–6 หลัก)</label><input id="p" class="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off">' +
+    '<div class="hint">ถ้าตั้ง PIN แอปจะถามทุกครั้งที่เปิด และเมื่อพักแอปไว้เกิน 5 นาที</div>' +
+    '<button id="go">เชื่อมต่อ</button><div class="err" id="e">' + esc(msg || '') + '</div>';
+  document.getElementById('go').onclick = async function () {
+    var btn = this, err = document.getElementById('e');
+    var url = document.getElementById('u').value.trim(), token = document.getElementById('t').value.trim(), pin = document.getElementById('p').value.trim();
+    err.textContent = '';
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) { err.textContent = 'ลิงก์ต้องเป็น https://script.google.com/macros/s/…/exec'; return; }
+    if (token.length < 32) { err.textContent = 'token สั้นเกินไป'; return; }
+    if (pin && !/^\d{4,6}$/.test(pin)) { err.textContent = 'PIN ต้องเป็นตัวเลข 4–6 หลัก'; return; }
+    btn.disabled = true; btn.textContent = 'กำลังเชื่อมต่อ…';
+    try {
+      var c2 = { url: url, token: token };
+      var html = await post(c2, 'getApp');
+      if (pin) { c2.salt = crypto.getRandomValues(new Uint32Array(2)).join('-'); c2.pin = await sha(c2.salt + pin); }
+      ls(K.conf, JSON.stringify(c2)); ls(K.html, html);
+      sessionStorage.setItem('pwa-unlocked', '1');
+      render(html, c2);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'เชื่อมต่อ';
+      err.textContent = e.auth ? 'token ไม่ถูกต้อง' : (e.name === 'TypeError' || e.name === 'AbortError') ? 'เชื่อมต่อไม่ได้ — ตรวจลิงก์และอินเทอร์เน็ต' : e.message;
+    }
+  };
+}
+
+/* ───────── PIN ───────── */
+function showPin(c) {
+  return new Promise(function (resolve) {
+    root.innerHTML = '<div class="center"><h1>ใส่ PIN</h1><p>แอปการเงินของฉัน</p></div>' +
+      '<input id="p" class="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off" autofocus>' +
+      '<button id="go">ปลดล็อก</button><div class="err" id="e"></div>' +
+      '<div class="hint center" style="margin-top:14px"><a href="#setup" onclick="location.hash=\'setup\';location.reload();return false" style="color:#6f7a90">ลืม PIN? ตั้งค่าใหม่</a></div>';
+    var tries = 0, inp = document.getElementById('p');
+    async function check() {
+      if ((await sha(c.salt + inp.value)) === c.pin) { sessionStorage.setItem('pwa-unlocked', '1'); resolve(); return; }
+      tries++; inp.value = '';
+      document.getElementById('e').textContent = 'PIN ไม่ถูกต้อง' + (tries >= 5 ? ' — รอ 30 วินาที' : '');
+      if (tries >= 5) { inp.disabled = true; setTimeout(function () { inp.disabled = false; tries = 0; }, 30000); }
+    }
+    document.getElementById('go').onclick = check;
+    inp.addEventListener('keyup', function (ev) { if (ev.key === 'Enter' || inp.value.length === 6) check(); });
+    setTimeout(function () { inp.focus(); }, 50);
+  });
+}
+
+/* ───────── ตัวเชื่อม google.script.run → API (ถูกฉีดเข้าไปในหน้าแอป) ───────── */
+function bridge(C) {
+  var QK = 'pwa-queue', RK = 'pwa-read:', FK = 'pwa-failed';
+  var READ = { getInitial: 1, getBootstrap: 1, getOverview: 1, getHistory: 1 };
+  var QUEUEABLE = { addEntry: 1 };
+  function get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function isNet(e) { return !e || e.name === 'TypeError' || e.name === 'AbortError' || e.name === 'SyntaxError'; }
+  function uid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function post(fn, args, qid, ms) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 30000);
+    return fetch(C.url, { method: 'POST', redirect: 'follow', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: C.token, fn: fn, args: args, qid: qid }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        clearTimeout(timer);
+        if (!j.ok) { var e = new Error(j.error || 'เกิดข้อผิดพลาด'); e.name = 'ServerError'; e.auth = j.auth === false; throw e; }
+        return j.data;
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function authFail(e) { if (e && e.auth) { localStorage.removeItem('pwa-conf-token-ok'); banner('token ไม่ถูกต้อง — แตะเพื่อตั้งค่าใหม่', function () { location.hash = 'setup'; location.reload(); }); } }
+
+  /* อ่าน: ดึงจากเน็ต ถ้าช้าเกิน 8 วิ หรือออฟไลน์ ใช้ข้อมูลล่าสุดที่เก็บไว้ */
+  function read(fn, args) {
+    var key = RK + fn + ':' + JSON.stringify(args), cached = get(key, null);
+    var net = post(fn, args).then(function (d) { put(key, { d: d, t: Date.now() }); return d; });
+    if (!cached) return net.catch(function (e) { if (isNet(e)) throw new Error('ออฟไลน์ — ยังไม่มีข้อมูลหน้านี้ในเครื่อง'); authFail(e); throw e; });
+    return Promise.race([
+      net.catch(function (e) { authFail(e); if (isNet(e)) return cached.d; throw e; }),
+      new Promise(function (res) { setTimeout(function () { res(cached.d); }, navigator.onLine ? 8000 : 0); })
+    ]);
+  }
+
+  /* คิวรายการที่บันทึกตอนออฟไลน์ */
+  function enqueue(fn, args, qid) {
+    var a = JSON.parse(JSON.stringify(args)), p = a[0] || {}, d = new Date();
+    p.note = (p.note ? p.note + ' ' : '') + '(ออฟไลน์ ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ')';
+    var q = get(QK, []); q.push({ fn: fn, args: a, qid: qid, at: Date.now() }); put(QK, q);
+    window.__pwaQueued = true; updateBadge();
+    return { ok: true, queued: true, id: qid, category: p.category, month: p.month, amount: p.amount, account: p.account, newTotal: 0 };
+  }
+
+  function call(fn, args) {
+    if (READ[fn]) return read(fn, args);
+    var q = get(QK, []);
+    // ย้อนรายการที่ยังค้างอยู่ในคิว → ลบออกจากคิวเลย ไม่ต้องส่ง
+    if (fn === 'undoLast' && q.length) {
+      var p = args[0] || {};
+      for (var i = q.length - 1; i >= 0; i--) {
+        var a = q[i].args[0] || {};
+        if (q[i].fn === 'addEntry' && a.category === p.category && Number(a.month) === Number(p.month)) {
+          q.splice(i, 1); put(QK, q); updateBadge();
+          return Promise.resolve({ ok: true, value: a.amount, queued: true });
+        }
+      }
+    }
+    if (QUEUEABLE[fn]) {
+      var qid = uid();
+      if (!navigator.onLine || q.length) return Promise.resolve(enqueue(fn, args, qid)); // มีคิวค้าง → ต่อท้ายเพื่อรักษาลำดับ
+      return post(fn, args, qid, 20000).catch(function (e) { if (isNet(e)) return enqueue(fn, args, qid); authFail(e); throw e; });
+    }
+    return post(fn, args, uid()).catch(function (e) {
+      if (isNet(e)) throw new Error('รายการนี้ต้องต่ออินเทอร์เน็ต — ตอนออฟไลน์บันทึกได้เฉพาะรายรับ/รายจ่าย');
+      authFail(e); throw e;
+    });
+  }
+
+  var syncing = false;
+  function sync() {
+    var q = get(QK, []);
+    if (syncing || !q.length || !navigator.onLine) return Promise.resolve();
+    syncing = true; updateBadge();
+    var done = 0, failed = 0;
+    function next() {
+      var q = get(QK, []);
+      if (!q.length) return Promise.resolve();
+      var it = q[0];
+      return post(it.fn, it.args, it.qid).then(function () { done++; drop(it.qid); return next(); }, function (e) {
+        if (isNet(e)) return; // เน็ตหลุด ค่อยลองใหม่
+        if (e.auth) { authFail(e); return; }
+        failed++; var f = get(FK, []); f.push({ item: it, error: e.message }); put(FK, f); drop(it.qid); return next();
+      });
+    }
+    function drop(qid) { put(QK, get(QK, []).filter(function (x) { return x.qid !== qid; })); }
+    return next().then(function () {
+      syncing = false; updateBadge();
+      if (done || failed) {
+        var msg = done ? 'ส่งรายการออฟไลน์เข้าชีตแล้ว ' + done + ' รายการ' : '';
+        if (failed) msg += (msg ? ' · ' : '') + 'ส่งไม่ได้ ' + failed + ' รายการ (แตะป้ายเพื่อดู)';
+        if (window.toast) window.toast(msg, { err: !!failed });
+        try { if (window.dirty) window.dirty(); if (window.refreshView) window.refreshView(); } catch (e) {}
+      }
+    });
+  }
+
+  /* ป้ายสถานะมุมจอ */
+  var badgeEl = null;
+  function updateBadge() {
+    if (!document.body) return;
+    if (!badgeEl) {
+      badgeEl = document.createElement('div');
+      badgeEl.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;font:600 12px/1.2 system-ui,sans-serif;background:rgba(20,26,40,.92);color:#ffd27a;border:1px solid rgba(255,210,122,.35);box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;display:none';
+      badgeEl.onclick = function () {
+        var f = get(FK, []);
+        if (f.length) {
+          alert('รายการที่ส่งไม่ได้ (ข้อมูลยังอยู่ด้านล่าง ให้บันทึกใหม่ด้วยมือ):\n\n' + f.map(function (x) { var a = x.item.args[0] || {}; return '• ' + a.category + ' ' + a.amount + ' — ' + x.error; }).join('\n'));
+          if (confirm('ล้างรายการที่ส่งไม่ได้ออกจากเครื่อง?')) { put(FK, []); }
+          updateBadge(); return;
+        }
+        sync();
+      };
+      document.body.appendChild(badgeEl);
+    }
+    var n = get(QK, []).length, f = get(FK, []).length, off = !navigator.onLine;
+    var txt = n ? (syncing ? '⟳ กำลังส่ง ' + n + ' รายการ' : '⏳ รอส่งเข้าชีต ' + n + ' รายการ' + (off ? ' · ออฟไลน์' : ' · แตะเพื่อส่ง')) : f ? '⚠ ส่งไม่ได้ ' + f + ' รายการ' : off ? '● ออฟไลน์ — แสดงข้อมูลล่าสุดที่เก็บไว้' : '';
+    badgeEl.textContent = txt; badgeEl.style.display = txt ? 'block' : 'none';
+    badgeEl.style.color = f ? '#ff9a9a' : '#ffd27a';
+  }
+  function banner(msg, onclick) { updateBadge(); if (badgeEl) { badgeEl.textContent = msg; badgeEl.style.display = 'block'; badgeEl.style.color = '#ff9a9a'; badgeEl.onclick = onclick; } }
+
+  /* google.script.run แบบเดียวกับใน Apps Script */
+  function runner(ok, bad) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (h) { return runner(h, bad); };
+      if (k === 'withFailureHandler') return function (h) { return runner(ok, h); };
+      if (k === 'withUserObject') return function () { return runner(ok, bad); };
+      return function () { var a = Array.prototype.slice.call(arguments); call(String(k), a).then(function (r) { ok && ok(r); }, function (e) { bad && bad(e); }); };
+    } });
+  }
+  window.google = { script: { run: runner(), host: { close: function () {}, setHeight: function () {} } } };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    // เปลี่ยนข้อความแจ้งเมื่อรายการถูกเก็บในคิว
+    if (typeof window.toast === 'function') {
+      var orig = window.toast;
+      window.toast = function (msg, opts) {
+        if (window.__pwaQueued) { window.__pwaQueued = false; msg = '💾 เก็บไว้ในเครื่องแล้ว (ออฟไลน์) · จะส่งเข้าชีตเมื่อมีเน็ต'; }
+        return orig.call(this, msg, opts);
+      };
+    }
+    updateBadge();
+    setTimeout(sync, 2500);
+  });
+  window.addEventListener('online', function () { updateBadge(); sync(); });
+  window.addEventListener('offline', updateBadge);
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (C.pin && hiddenAt && Date.now() - hiddenAt > 5 * 60000) { sessionStorage.removeItem('pwa-unlocked'); location.reload(); return; }
+    updateBadge(); sync();
+  });
+  setInterval(sync, 60000);
+  window.__pwaSync = sync;
+}
+
+/* ───────── วาดหน้าแอปจริง (Index.html จาก Apps Script) ───────── */
+function render(html, c) {
+  var inject = '<script>(' + bridge.toString() + ')(' + JSON.stringify({ url: c.url, token: c.token, pin: !!c.pin }) + ');<\/script>' +
+    '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">' +
+    '<meta name="theme-color" content="#0b0f17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="การเงิน">';
+  var out = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + inject; }) : inject + html;
+  document.open(); document.write(out); document.close();
+}
+
+/* ───────── เริ่มต้น ───────── */
+(async function start() {
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  var c = conf();
+  if (location.hash === '#setup' || !c || !c.token) { history.replaceState(null, '', location.pathname); return showSetup(); }
+  if (c.pin && !sessionStorage.getItem('pwa-unlocked')) await showPin(c);
+
+  // ถ้ามีเวอร์ชันใหม่ที่ดาวน์โหลดไว้ครั้งก่อน ใช้ตอนนี้
+  var fresh = ls(K.newHtml); if (fresh) { ls(K.html, fresh); ls(K.newHtml, null); }
+  var html = ls(K.html);
+  if (!html) {
+    try { html = await post(c, 'getApp'); ls(K.html, html); }
+    catch (e) { return showSetup(e.auth ? 'token ไม่ถูกต้อง — ใส่ใหม่' : 'ยังโหลดหน้าแอปไม่ได้ ต้องต่อเน็ตครั้งแรก'); }
+  } else if (navigator.onLine) {
+    // อัปเดตหน้าแอปเบื้องหลัง — ใช้ในการเปิดครั้งถัดไป
+    post(c, 'getApp').then(function (h) { if (h && h !== html) ls(K.newHtml, h); }, function () {});
+  }
+  render(html, c);
+})();
+</script>
+</body>
+</html>
