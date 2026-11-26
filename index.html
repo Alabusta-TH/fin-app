@@ -67,6 +67,19 @@ function post(c, fn, args) {
           function (e) { clearTimeout(timer); throw e; });
 }
 var NOT_JSON_MSG = 'ลิงก์นี้ไม่ได้ส่งข้อมูลแอปกลับมา — ใน Apps Script ให้กด Deploy ใหม่ ตั้ง "Who has access" เป็น "Anyone" แล้วใช้ลิงก์ …/exec ที่ได้';
+var WRONG_LINK_MSG = 'ติดต่อ Google ได้ แต่ลิงก์นี้ไม่ยอมให้แอปเข้า — มักเป็นลิงก์ของ Deploy ที่ตั้งเป็น "ฉันเท่านั้น" ให้คัดลอกลิงก์ …/exec ของตัวที่ "ผู้ที่มีสิทธิ์เข้าถึง: ทุกคน"';
+
+/* แปลง error เป็นข้อความที่บอกสาเหตุ: ถ้าเปิดแบบธรรมดาถึง Google ได้ แปลว่าเน็ตปกติ ปัญหาอยู่ที่ลิงก์/สิทธิ์ */
+async function errMsg(e, url) {
+  if (e.auth) return 'token ไม่ถูกต้อง';
+  if (e.notJson) return NOT_JSON_MSG;
+  if (e.name === 'AbortError') return 'เซิร์ฟเวอร์ตอบช้าเกินไป — ลองใหม่อีกครั้ง';
+  if (e.name === 'TypeError') {
+    var ok = await fetch(url, { mode: 'no-cors', cache: 'no-store' }).then(function () { return true; }, function () { return false; });
+    return ok ? WRONG_LINK_MSG : 'ไม่มีอินเทอร์เน็ต — ต่อเน็ตแล้วลองใหม่';
+  }
+  return e.message;
+}
 
 async function sha(s) {
   var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -74,15 +87,22 @@ async function sha(s) {
 }
 
 /* ───────── ตั้งค่าครั้งแรก ───────── */
+function queueLen() { try { return (JSON.parse(ls('pwa-queue') || '[]') || []).length; } catch (e) { return 0; } }
+
 function showSetup(msg) {
-  var c = conf() || {};
+  var c = conf() || {}, n = queueLen();
   root.innerHTML =
-    '<h1>เชื่อมต่อแอปการเงิน</h1><p>ใส่ครั้งเดียวในเครื่องนี้ ข้อมูลจะเก็บไว้ในโทรศัพท์เท่านั้น</p>' +
+    (c.token ? '<h1>ตั้งค่าการเชื่อมต่อ</h1><p>เปลี่ยนไฟล์ที่แอปบันทึกลง (เช่น ตอนขึ้นปีใหม่) — ใส่ลิงก์ …/exec และ token ของไฟล์ที่ต้องการ</p>'
+             : '<h1>เชื่อมต่อแอปการเงิน</h1><p>ใส่ครั้งเดียวในเครื่องนี้ ข้อมูลจะเก็บไว้ในโทรศัพท์เท่านั้น</p>') +
+    (n ? '<p style="color:#ffd27a">⏳ มี ' + n + ' รายการออฟไลน์ที่ยังไม่ได้ส่ง — จะถูกส่งเข้า<b>ไฟล์เดิม</b>ให้เองเมื่อมีเน็ต แม้เปลี่ยนไฟล์แล้ว</p>' : '') +
     '<label>ลิงก์ API (Apps Script …/exec)</label><input id="u" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url || '') + '">' +
     '<label>API token</label><input id="t" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง token ที่ได้จาก setupApiToken">' +
     '<label>PIN เข้าแอป (ไม่บังคับ, 4–6 หลัก)</label><input id="p" class="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off">' +
-    '<div class="hint">ถ้าตั้ง PIN แอปจะถามทุกครั้งที่เปิด และเมื่อพักแอปไว้เกิน 5 นาที</div>' +
-    '<button id="go">เชื่อมต่อ</button><div class="err" id="e">' + esc(msg || '') + '</div>';
+    '<div class="hint">ถ้าตั้ง PIN แอปจะถามทุกครั้งที่เปิด และเมื่อพักแอปไว้เกิน 5 นาที · เว้นว่าง = ไม่ใช้ PIN</div>' +
+    '<button id="go">เชื่อมต่อ</button><div class="err" id="e">' + esc(msg || '') + '</div>' +
+    (c.token ? '<div class="hint center" style="margin-top:14px"><a href="./" id="cancel" style="color:#9aa6bd">ยกเลิก กลับไปที่แอป</a></div>' : '');
+  var cancel = document.getElementById('cancel');
+  if (cancel) cancel.onclick = function () { location.replace(location.pathname); return false; };
   document.getElementById('go').onclick = async function () {
     var btn = this, err = document.getElementById('e');
     var url = document.getElementById('u').value.trim(), token = document.getElementById('t').value.trim(), pin = document.getElementById('p').value.trim();
@@ -95,14 +115,26 @@ function showSetup(msg) {
       var c2 = { url: url, token: token };
       var html = await post(c2, 'getApp');
       if (pin) { c2.salt = crypto.getRandomValues(new Uint32Array(2)).join('-'); c2.pin = await sha(c2.salt + pin); c2.pinLen = pin.length; }
-      ls(K.conf, JSON.stringify(c2)); ls(K.html, html); ls(PIN_FAIL, null);
+      if (c.url && c.url !== url) switchFile(c);
+      ls(K.conf, JSON.stringify(c2)); ls(K.html, html); ls(K.newHtml, null); ls(PIN_FAIL, null);
       sessionStorage.setItem('pwa-unlocked', '1');
       render(html, c2);
     } catch (e) {
       btn.disabled = false; btn.textContent = 'เชื่อมต่อ';
-      err.textContent = e.auth ? 'token ไม่ถูกต้อง' : e.notJson ? NOT_JSON_MSG : (e.name === 'TypeError' || e.name === 'AbortError') ? 'เชื่อมต่อไม่ได้ — ตรวจลิงก์และอินเทอร์เน็ต' : e.message;
+      err.textContent = 'กำลังหาสาเหตุ…';
+      err.textContent = await errMsg(e, url);
     }
   };
+}
+
+/* เปลี่ยนไปไฟล์อื่น: รายการในคิวที่ยังไม่รู้ว่าเป็นของไฟล์ไหน → ผูกกับไฟล์เดิม, ลบข้อมูลที่จำไว้ของไฟล์เดิม */
+function switchFile(old) {
+  try {
+    var q = JSON.parse(ls('pwa-queue') || '[]') || [];
+    q.forEach(function (it) { if (!it.url) { it.url = old.url; it.t = old.token; } });
+    ls('pwa-queue', JSON.stringify(q));
+    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pwa-read:') === 0) localStorage.removeItem(k); }
+  } catch (e) {}
 }
 
 /* ───────── PIN ───────── */
@@ -158,10 +190,12 @@ function bridge(C) {
   function uid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  function post(fn, args, qid, ms) {
+  // dest = { url, t } ของไฟล์ปลายทาง (ใช้กับรายการในคิวที่จดไว้ตอนต่อกับไฟล์เดิม) — ไม่ใส่ = ไฟล์ที่ต่ออยู่ตอนนี้
+  function post(fn, args, qid, ms, dest) {
+    var url = (dest && dest.url) || C.url, tok = (dest && dest.url && dest.t) || C.token;
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 30000);
-    return fetch(C.url, { method: 'POST', redirect: 'follow', signal: ctl.signal,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: C.token, fn: fn, args: args, qid: qid }) })
+    return fetch(url, { method: 'POST', redirect: 'follow', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: tok, fn: fn, args: args, qid: qid }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         clearTimeout(timer);
@@ -169,7 +203,11 @@ function bridge(C) {
         return j.data;
       }, function (e) { clearTimeout(timer); throw e; });
   }
-  function authFail(e) { if (e && e.auth) { localStorage.removeItem('pwa-conf-token-ok'); banner('token ไม่ถูกต้อง — แตะเพื่อตั้งค่าใหม่', function () { location.hash = 'setup'; location.reload(); }); } }
+  function goSetup() { location.hash = 'setup'; location.reload(); }
+  function authFail(e) { if (e && e.auth) { localStorage.removeItem('pwa-conf-token-ok'); banner('token ไม่ถูกต้อง — แตะเพื่อตั้งค่าใหม่', goSetup); } }
+  // ไฟล์ปีเก่าปิดรับรายการ (ข้อความจาก guardWrite_ ใน Code.gs) → ชวนเปลี่ยนไฟล์
+  var YEAR_RE = /แอปของไฟล์ปี/;
+  function yearFail(e) { if (e && e.name === 'ServerError' && YEAR_RE.test(e.message)) banner('📅 ไฟล์นี้ปิดรับรายการปีใหม่แล้ว — แตะเพื่อเปลี่ยนไปไฟล์ปีใหม่', goSetup); }
 
   /* อ่าน: ดึงจากเน็ต ถ้าช้าเกิน 8 วิ หรือออฟไลน์ ใช้ข้อมูลล่าสุดที่เก็บไว้ */
   function read(fn, args) {
@@ -186,7 +224,7 @@ function bridge(C) {
   function enqueue(fn, args, qid) {
     var a = JSON.parse(JSON.stringify(args)), p = a[0] || {}, d = new Date();
     p.note = (p.note ? p.note + ' ' : '') + '(ออฟไลน์ ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ')';
-    var q = get(QK, []); q.push({ fn: fn, args: a, qid: qid, at: Date.now() }); put(QK, q);
+    var q = get(QK, []); q.push({ fn: fn, args: a, qid: qid, at: Date.now(), url: C.url, t: C.token }); put(QK, q); // จำไฟล์ไว้ด้วย ส่งเข้าไฟล์นี้เสมอแม้เปลี่ยนไฟล์ภายหลัง
     window.__pwaQueued = true; updateBadge();
     return { ok: true, queued: true, id: qid, category: p.category, month: p.month, amount: p.amount, account: p.account, newTotal: 0 };
   }
@@ -199,7 +237,7 @@ function bridge(C) {
       var p = args[0] || {};
       for (var i = q.length - 1; i >= 0; i--) {
         var a = q[i].args[0] || {};
-        if (q[i].fn === 'addEntry' && a.category === p.category && Number(a.month) === Number(p.month)) {
+        if (q[i].fn === 'addEntry' && (!q[i].url || q[i].url === C.url) && a.category === p.category && Number(a.month) === Number(p.month)) {
           q.splice(i, 1); put(QK, q); updateBadge();
           return Promise.resolve({ ok: true, value: a.amount, queued: true });
         }
@@ -208,11 +246,11 @@ function bridge(C) {
     if (QUEUEABLE[fn]) {
       var qid = uid();
       if (!navigator.onLine || q.length) return Promise.resolve(enqueue(fn, args, qid)); // มีคิวค้าง → ต่อท้ายเพื่อรักษาลำดับ
-      return post(fn, args, qid, 20000).catch(function (e) { if (isNet(e)) return enqueue(fn, args, qid); authFail(e); throw e; });
+      return post(fn, args, qid, 20000).catch(function (e) { if (isNet(e)) return enqueue(fn, args, qid); authFail(e); yearFail(e); throw e; });
     }
     return post(fn, args, uid()).catch(function (e) {
       if (isNet(e)) throw new Error('รายการนี้ต้องต่ออินเทอร์เน็ต — ตอนออฟไลน์บันทึกได้เฉพาะรายรับ/รายจ่าย');
-      authFail(e); throw e;
+      authFail(e); yearFail(e); throw e;
     });
   }
 
@@ -226,9 +264,11 @@ function bridge(C) {
       var q = get(QK, []);
       if (!q.length) return Promise.resolve();
       var it = q[0];
-      return post(it.fn, it.args, it.qid).then(function () { done++; drop(it.qid); return next(); }, function (e) {
+      var other = it.url && it.url !== C.url; // รายการของไฟล์เดิม (จดไว้ก่อนเปลี่ยนไฟล์)
+      return post(it.fn, it.args, it.qid, 0, it).then(function () { done++; drop(it.qid); return next(); }, function (e) {
         if (isNet(e)) return; // เน็ตหลุด ค่อยลองใหม่
-        if (e.auth) { authFail(e); return; }
+        if (e.auth && other) e = new Error('token ของไฟล์เดิมใช้ไม่ได้แล้ว — บันทึกรายการนี้ในชีตไฟล์เดิมด้วยมือ');
+        else if (e.auth) { authFail(e); return; }
         failed++; var f = get(FK, []); f.push({ item: it, error: e.message }); put(FK, f); drop(it.qid); return next();
       });
     }
@@ -246,22 +286,23 @@ function bridge(C) {
 
   /* ป้ายสถานะมุมจอ */
   var badgeEl = null;
+  function badgeClick() {
+    var f = get(FK, []);
+    if (f.length) {
+      alert('รายการที่ส่งไม่ได้ (ข้อมูลยังอยู่ด้านล่าง ให้บันทึกใหม่ด้วยมือ):\n\n' + f.map(function (x) { var a = x.item.args[0] || {}; return '• ' + a.category + ' ' + a.amount + ' — ' + x.error; }).join('\n'));
+      if (confirm('ล้างรายการที่ส่งไม่ได้ออกจากเครื่อง?')) { put(FK, []); }
+      updateBadge(); return;
+    }
+    sync();
+  }
   function updateBadge() {
     if (!document.body) return;
     if (!badgeEl) {
       badgeEl = document.createElement('div');
-      badgeEl.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;font:600 12px/1.2 system-ui,sans-serif;background:rgba(20,26,40,.92);color:#ffd27a;border:1px solid rgba(255,210,122,.35);box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;display:none';
-      badgeEl.onclick = function () {
-        var f = get(FK, []);
-        if (f.length) {
-          alert('รายการที่ส่งไม่ได้ (ข้อมูลยังอยู่ด้านล่าง ให้บันทึกใหม่ด้วยมือ):\n\n' + f.map(function (x) { var a = x.item.args[0] || {}; return '• ' + a.category + ' ' + a.amount + ' — ' + x.error; }).join('\n'));
-          if (confirm('ล้างรายการที่ส่งไม่ได้ออกจากเครื่อง?')) { put(FK, []); }
-          updateBadge(); return;
-        }
-        sync();
-      };
+      badgeEl.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 74px);left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;font:600 12px/1.2 system-ui,sans-serif;background:rgba(20,26,40,.92);color:#ffd27a;border:1px solid rgba(255,210,122,.35);box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;display:none';
       document.body.appendChild(badgeEl);
     }
+    badgeEl.onclick = badgeClick; // คืนค่าปกติ (banner อาจเปลี่ยนไว้)
     var n = get(QK, []).length, f = get(FK, []).length, off = !navigator.onLine;
     var txt = n ? (syncing ? '⟳ กำลังส่ง ' + n + ' รายการ' : '⏳ รอส่งเข้าชีต ' + n + ' รายการ' + (off ? ' · ออฟไลน์' : ' · แตะเพื่อส่ง')) : f ? '⚠ ส่งไม่ได้ ' + f + ' รายการ' : off ? '● ออฟไลน์ — แสดงข้อมูลล่าสุดที่เก็บไว้' : '';
     badgeEl.textContent = txt; badgeEl.style.display = txt ? 'block' : 'none';
@@ -289,9 +330,52 @@ function bridge(C) {
         return orig.call(this, msg, opts);
       };
     }
+    addUi();
     updateBadge();
     setTimeout(sync, 2500);
   });
+
+  /* ปุ่มตั้งค่าการเชื่อมต่อ (หัวจอ + เมนูข้างบนจอใหญ่) และปุ่มเปลี่ยนไฟล์ในแถบเตือนปี */
+  var GEAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  function addUi() {
+    try {
+      var theme = document.getElementById('themeBtn');
+      if (theme && !document.getElementById('pwaSetupBtn')) {
+        var b = document.createElement('button');
+        b.id = 'pwaSetupBtn'; b.className = 'iconbtn'; b.type = 'button';
+        b.setAttribute('aria-label', 'ตั้งค่าการเชื่อมต่อ'); b.title = 'ตั้งค่าการเชื่อมต่อ (เปลี่ยนไฟล์ปี)';
+        b.innerHTML = GEAR; b.onclick = goSetup;
+        theme.parentNode.insertBefore(b, theme);
+      }
+      var foot = document.querySelector('.side .foot');
+      if (foot && !document.getElementById('pwaSetupLink')) {
+        var a = document.createElement('a');
+        a.id = 'pwaSetupLink'; a.href = '#setup'; a.textContent = '⚙️ ตั้งค่าการเชื่อมต่อ';
+        a.style.cssText = 'display:inline-block;margin-top:8px;color:inherit;text-decoration:underline';
+        a.onclick = function () { goSetup(); return false; };
+        foot.appendChild(document.createElement('br')); foot.appendChild(a);
+      }
+      var bar = document.getElementById('yearBar');
+      if (bar) {
+        var addYearBtn = function () {
+          var btn = document.getElementById('pwaYearBtn');
+          if (bar.hidden) return;
+          if (!btn) {
+            // ข้อความกินที่ก่อน ปุ่มขึ้นบรรทัดใหม่เองถ้าจอแคบ
+            bar.style.flexWrap = 'wrap';
+            var msg = document.getElementById('yearMsg'); if (msg) msg.style.flex = '1 1 240px';
+            btn = document.createElement('button');
+            btn.id = 'pwaYearBtn'; btn.type = 'button'; btn.textContent = 'เปลี่ยนไฟล์ →';
+            btn.style.cssText = 'flex:none;margin-left:auto;align-self:center;border:0;border-radius:999px;padding:7px 14px;background:var(--exp);color:#fff;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer';
+            btn.onclick = goSetup;
+            bar.appendChild(btn);
+          }
+        };
+        new MutationObserver(addYearBtn).observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+        addYearBtn();
+      }
+    } catch (e) {}
+  }
   window.addEventListener('online', function () { updateBadge(); sync(); });
   window.addEventListener('offline', updateBadge);
   var hiddenAt = 0;
@@ -315,6 +399,9 @@ function render(html, c) {
 
 /* ───────── เริ่มต้น ───────── */
 (async function start() {
+  // รอให้หน้านี้โหลดเสร็จก่อน — ถ้าวาดแอปทับระหว่างหน้ายังโหลด เนื้อหาเก่า (การ์ด "กำลังเปิดแอป…") จะค้างอยู่ด้านบน
+  if (document.readyState === 'loading') await new Promise(function (r) { document.addEventListener('DOMContentLoaded', r, { once: true }); });
+  await new Promise(function (r) { setTimeout(r, 0); });
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
   var c = conf();
   if (location.hash === '#setup' || !c || !c.token) { history.replaceState(null, '', location.pathname); return showSetup(); }
@@ -325,7 +412,7 @@ function render(html, c) {
   var html = ls(K.html);
   if (!html) {
     try { html = await post(c, 'getApp'); ls(K.html, html); }
-    catch (e) { return showSetup(e.auth ? 'token ไม่ถูกต้อง — ใส่ใหม่' : e.notJson ? NOT_JSON_MSG : 'ยังโหลดหน้าแอปไม่ได้ ต้องต่อเน็ตครั้งแรก'); }
+    catch (e) { return showSetup(await errMsg(e, c.url)); }
   } else if (navigator.onLine) {
     // อัปเดตหน้าแอปเบื้องหลัง — ใช้ในการเปิดครั้งถัดไป
     post(c, 'getApp').then(function (h) { if (h && h !== html) ls(K.newHtml, h); }, function () {});
