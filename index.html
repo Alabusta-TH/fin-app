@@ -40,6 +40,7 @@
 <script>
 /* ───────── PWA shell: เก็บหน้าแอปไว้ในเครื่อง + เชื่อม Apps Script API ─────────
  * ในไฟล์นี้ไม่มีข้อมูลการเงินและไม่มีรหัสลับ — token ถูกใส่ในเครื่องตอนตั้งค่าเท่านั้น */
+var SHELL_VERSION = '1.2';   // เลขเวอร์ชันของตัวแอปมือถือ (ไฟล์นี้) — แสดงล่างสุดของหน้าภาพรวม · เพิ่มเลขทุกครั้งที่แก้ไฟล์นี้
 var K = { conf: 'pwa-conf', html: 'pwa-app-html', newHtml: 'pwa-app-html-new' };
 var PIN_FAIL = 'pwa-pin-fail';
 var root = document.getElementById('root');
@@ -181,8 +182,9 @@ function showPin(c) {
 
 /* ───────── ตัวเชื่อม google.script.run → API (ถูกฉีดเข้าไปในหน้าแอป) ───────── */
 function bridge(C) {
+  window.__pwaVersion = C.v || '';
   var QK = 'pwa-queue', RK = 'pwa-read:', FK = 'pwa-failed';
-  var READ = { getInitial: 1, getBootstrap: 1, getOverview: 1, getHistory: 1 };
+  var READ = { getInitial: 1, getBootstrap: 1, getOverview: 1, getHistory: 1, getCharts: 1 };
   var QUEUEABLE = { addEntry: 1 };
   function get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -390,7 +392,7 @@ function bridge(C) {
 
 /* ───────── วาดหน้าแอปจริง (Index.html จาก Apps Script) ───────── */
 function render(html, c) {
-  var inject = '<script>(' + bridge.toString() + ')(' + JSON.stringify({ url: c.url, token: c.token, pin: !!c.pin }).replace(/</g, '\\u003c') + ');<\/script>' +
+  var inject = '<script>(' + bridge.toString() + ')(' + JSON.stringify({ url: c.url, token: c.token, pin: !!c.pin, v: SHELL_VERSION }).replace(/</g, '\\u003c') + ');<\/script>' +
     '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">' +
     '<meta name="theme-color" content="#0b0f17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="การเงิน">';
   var out = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + inject; }) : inject + html;
