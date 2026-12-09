@@ -40,7 +40,7 @@
 <script>
 /* ───────── PWA shell: เก็บหน้าแอปไว้ในเครื่อง + เชื่อม Apps Script API ─────────
  * ในไฟล์นี้ไม่มีข้อมูลการเงินและไม่มีรหัสลับ — token ถูกใส่ในเครื่องตอนตั้งค่าเท่านั้น */
-var SHELL_VERSION = '1.2';   // เลขเวอร์ชันของตัวแอปมือถือ (ไฟล์นี้) — แสดงล่างสุดของหน้าภาพรวม · เพิ่มเลขทุกครั้งที่แก้ไฟล์นี้
+var SHELL_VERSION = '1.3';   // เลขเวอร์ชันของตัวแอปมือถือ (ไฟล์นี้) — แสดงล่างสุดของหน้าภาพรวม · เพิ่มเลขทุกครั้งที่แก้ไฟล์นี้
 var K = { conf: 'pwa-conf', html: 'pwa-app-html', newHtml: 'pwa-app-html-new' };
 var PIN_FAIL = 'pwa-pin-fail';
 var root = document.getElementById('root');
@@ -222,12 +222,13 @@ function bridge(C) {
     ]);
   }
 
-  /* คิวรายการที่บันทึกตอนออฟไลน์ */
-  function enqueue(fn, args, qid) {
+  /* คิวรายการ (v1.3): ทุกรายการรับ/จ่ายเข้าคิวในเครื่องก่อน แล้วตอบหน้าแอปทันที — ส่งเข้าชีตเบื้องหลัง
+   * off = จดตอนออฟไลน์ → ต่อท้ายโน้ตว่า "(ออฟไลน์ …)" และแจ้งเมื่อส่งสำเร็จ · มีเน็ต → ส่งเงียบ ๆ ทันที */
+  function enqueue(fn, args, qid, off) {
     var a = JSON.parse(JSON.stringify(args)), p = a[0] || {}, d = new Date();
-    p.note = (p.note ? p.note + ' ' : '') + '(ออฟไลน์ ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ')';
-    var q = get(QK, []); q.push({ fn: fn, args: a, qid: qid, at: Date.now(), url: C.url, t: C.token }); put(QK, q); // จำไฟล์ไว้ด้วย ส่งเข้าไฟล์นี้เสมอแม้เปลี่ยนไฟล์ภายหลัง
-    window.__pwaQueued = true; updateBadge();
+    if (off) p.note = (p.note ? p.note + ' ' : '') + '(ออฟไลน์ ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ')';
+    var q = get(QK, []); q.push({ fn: fn, args: a, qid: qid, at: Date.now(), url: C.url, t: C.token, off: !!off }); put(QK, q); // จำไฟล์ไว้ด้วย ส่งเข้าไฟล์นี้เสมอแม้เปลี่ยนไฟล์ภายหลัง
+    window.__pwaQueued = off ? 'off' : 'fast'; updateBadge();
     return { ok: true, queued: true, id: qid, category: p.category, month: p.month, amount: p.amount, account: p.account, newTotal: 0 };
   }
 
@@ -235,20 +236,23 @@ function bridge(C) {
     if (READ[fn]) return read(fn, args);
     var q = get(QK, []);
     // ย้อนรายการที่ยังค้างอยู่ในคิว → ลบออกจากคิวเลย ไม่ต้องส่ง
-    if (fn === 'undoLast' && q.length) {
+    if (fn === 'undoLast') {
       var p = args[0] || {};
       for (var i = q.length - 1; i >= 0; i--) {
         var a = q[i].args[0] || {};
+        if (q[i].qid === inflight) continue; // ตัวที่กำลังส่งอยู่ ลบจากคิวไม่ได้แล้ว
         if (q[i].fn === 'addEntry' && (!q[i].url || q[i].url === C.url) && a.category === p.category && Number(a.month) === Number(p.month)) {
           q.splice(i, 1); put(QK, q); updateBadge();
           return Promise.resolve({ ok: true, value: a.amount, queued: true });
         }
       }
+      // กำลังส่งอยู่ → รอให้ส่งเสร็จก่อน แล้วค่อยย้อน (ไม่งั้นย้อนรายการก่อนหน้าผิดตัว)
+      if (syncing && syncP) return syncP.then(function () { return call(fn, args); });
     }
     if (QUEUEABLE[fn]) {
-      var qid = uid();
-      if (!navigator.onLine || q.length) return Promise.resolve(enqueue(fn, args, qid)); // มีคิวค้าง → ต่อท้ายเพื่อรักษาลำดับ
-      return post(fn, args, qid, 20000).catch(function (e) { if (isNet(e)) return enqueue(fn, args, qid); authFail(e); yearFail(e); throw e; });
+      var res = enqueue(fn, args, uid(), !navigator.onLine);
+      setTimeout(sync, 0);
+      return Promise.resolve(res);
     }
     return post(fn, args, uid()).catch(function (e) {
       if (isNet(e)) throw new Error('รายการนี้ต้องต่ออินเทอร์เน็ต — ตอนออฟไลน์บันทึกได้เฉพาะรายรับ/รายจ่าย');
@@ -256,34 +260,43 @@ function bridge(C) {
     });
   }
 
-  var syncing = false;
+  var syncing = false, syncP = null, inflight = null, retryT = null;
   function sync() {
     var q = get(QK, []);
-    if (syncing || !q.length || !navigator.onLine) return Promise.resolve();
+    if (syncing) return syncP;
+    if (!q.length || !navigator.onLine) return Promise.resolve();
     syncing = true; updateBadge();
-    var done = 0, failed = 0;
+    var done = 0, doneOff = 0, failed = 0, netErr = false;
     function next() {
       var q = get(QK, []);
       if (!q.length) return Promise.resolve();
       var it = q[0];
       var other = it.url && it.url !== C.url; // รายการของไฟล์เดิม (จดไว้ก่อนเปลี่ยนไฟล์)
-      return post(it.fn, it.args, it.qid, 0, it).then(function () { done++; drop(it.qid); return next(); }, function (e) {
-        if (isNet(e)) return; // เน็ตหลุด ค่อยลองใหม่
+      inflight = it.qid;
+      return post(it.fn, it.args, it.qid, 0, it).then(function () { inflight = null; done++; if (it.off) doneOff++; drop(it.qid); return next(); }, function (e) {
+        inflight = null;
+        if (isNet(e)) { netErr = true; return; } // เน็ตหลุด ค่อยลองใหม่
         if (e.auth && other) e = new Error('token ของไฟล์เดิมใช้ไม่ได้แล้ว — บันทึกรายการนี้ในชีตไฟล์เดิมด้วยมือ');
         else if (e.auth) { authFail(e); return; }
+        else yearFail(e);
         failed++; var f = get(FK, []); f.push({ item: it, error: e.message }); put(FK, f); drop(it.qid); return next();
       });
     }
     function drop(qid) { put(QK, get(QK, []).filter(function (x) { return x.qid !== qid; })); }
-    return next().then(function () {
-      syncing = false; updateBadge();
+    syncP = next().then(function () {
+      syncing = false; syncP = null; updateBadge();
+      // ส่งไม่ผ่านเพราะเน็ต → ลองใหม่ใน 15 วิ (ไม่ต้องรอรอบ 1 นาที)
+      clearTimeout(retryT);
+      if (netErr && get(QK, []).length) retryT = setTimeout(sync, 15000);
       if (done || failed) {
-        var msg = done ? 'ส่งรายการออฟไลน์เข้าชีตแล้ว ' + done + ' รายการ' : '';
+        // รายการที่จดตอนมีเน็ตส่งเงียบ ๆ (บอกไปแล้วตอนกดบันทึก) — แจ้งเฉพาะรายการออฟไลน์และรายการที่ส่งไม่ได้
+        var msg = doneOff ? 'ส่งรายการออฟไลน์เข้าชีตแล้ว ' + doneOff + ' รายการ' : '';
         if (failed) msg += (msg ? ' · ' : '') + 'ส่งไม่ได้ ' + failed + ' รายการ (แตะป้ายเพื่อดู)';
-        if (window.toast) window.toast(msg, { err: !!failed });
+        if (msg && window.toast) window.toast(msg, { err: !!failed });
         try { if (window.dirty) window.dirty(); if (window.refreshView) window.refreshView(); } catch (e) {}
       }
     });
+    return syncP;
   }
 
   /* ป้ายสถานะมุมจอ */
@@ -328,7 +341,9 @@ function bridge(C) {
     if (typeof window.toast === 'function') {
       var orig = window.toast;
       window.toast = function (msg, opts) {
-        if (window.__pwaQueued) { window.__pwaQueued = false; msg = '💾 เก็บไว้ในเครื่องแล้ว (ออฟไลน์) · จะส่งเข้าชีตเมื่อมีเน็ต'; }
+        var qd = window.__pwaQueued; window.__pwaQueued = false;
+        if (qd === 'off') msg = '💾 เก็บไว้ในเครื่องแล้ว (ออฟไลน์) · จะส่งเข้าชีตเมื่อมีเน็ต';
+        else if (qd === 'fast' && / · รวมเดือนนี้ /.test(msg)) msg = String(msg).replace(/ · รวมเดือนนี้ .*$/, '') + ' · กำลังส่งเข้าชีต'; // ยอดรวมยังไม่รู้จนกว่าชีตจะตอบ
         return orig.call(this, msg, opts);
       };
     }
