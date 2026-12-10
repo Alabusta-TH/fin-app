@@ -14,6 +14,12 @@ export const T = {
   TRANSFER: 'โอนระหว่างบัญชี', CASH_ADJ: 'ปรับยอดเงินสด', CASH_CARRY: 'ยกยอดเงินสด', ACC_ADJ: 'ปรับยอดบัญชี'
 };
 export const VERSION = { v: '2.0', date: '10 ธ.ค. 2569', note: 'ย้ายมา Firebase' };
+
+/* หน้าต่างที่ล็อกอินด้วย Google ไม่ได้ (ป็อปอัปค้าง): 'inapp' = เบราว์เซอร์ในแอปแชท/WebView, 'installed' = แอปที่ติดตั้งบนหน้าจอ, '' = เบราว์เซอร์ปกติ */
+export function loginWindow(ua, standalone) {
+  if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|TikTok|; wv\)/i.test(ua || '')) return 'inapp';
+  return standalone ? 'installed' : '';
+}
 export const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const TZ = 7 * 3600 * 1000;
 const DAY = 86400000;

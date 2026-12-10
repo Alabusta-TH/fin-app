@@ -549,6 +549,8 @@ select.field{appearance:none;background-image:linear-gradient(45deg,transparent 
   <h1>การเงินของฉัน</h1>
   <p class="sub" id="gateMsg">กำลังเปิด…</p>
   <button id="gateIn" type="button" hidden>เข้าสู่ระบบด้วย Google</button>
+  <button id="gateChrome" type="button" hidden>เปิดใน Chrome</button>
+  <button id="gateCopy" type="button" hidden>คัดลอกลิงก์</button>
   <button id="gateOut" type="button" hidden>ออกจากระบบ</button>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="toastBtn" hidden>ย้อน</button></div>
@@ -1762,9 +1764,28 @@ function startApp() {   // v2.0: เรียกจากสคริปต์�
 <script type="module">
 /* v2.0: เข้าสู่ระบบด้วย Google → โหลดข้อมูลจาก Firestore (ในเครื่องก่อน) → เริ่มแอป */
 import * as store from './store.js';
+import { loginWindow } from './core.js';
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
 const gate = document.getElementById('gate'), gMsg = document.getElementById('gateMsg'), gIn = document.getElementById('gateIn'), gOut = document.getElementById('gateOut');
-function showGate(text, login, logout) { gate.hidden = false; gMsg.textContent = text; gIn.hidden = !login; gOut.hidden = !logout; }
+const gChrome = document.getElementById('gateChrome'), gCopy = document.getElementById('gateCopy');
+const isAndroid = /Android/i.test(navigator.userAgent);
+function showGate(text, login, logout, open) {
+  gate.hidden = false; gMsg.textContent = text; gIn.hidden = !login; gOut.hidden = !logout;
+  gChrome.hidden = !(open && isAndroid); gCopy.hidden = !open;
+}
+/* หน้าต่างในแอปแชท / แอปที่ติดตั้ง: ป็อปอัปล็อกอินของ Google ค้าง → ให้เปิดใน Chrome (Android: Chrome กับแอปที่ติดตั้งจำการล็อกอินร่วมกัน) */
+function loginGate() {
+  const w = loginWindow(navigator.userAgent, matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
+  if (w === 'inapp') return showGate('หน้านี้เปิดอยู่ในหน้าต่างของแอปอื่น (เช่น LINE) ซึ่งเข้าสู่ระบบ Google ไม่ได้ — กรุณาเปิดในแอป Chrome', false, false, true);
+  if (w === 'installed') return showGate('เข้าสู่ระบบครั้งแรกให้เปิดในแอป Chrome แล้วกลับมาเปิดแอปนี้ได้เลย (ถ้ากดปุ่มด้านล่างแล้วค้าง ให้ปิดแล้วใช้ "เปิดใน Chrome")', true, false, true);
+  showGate('เข้าสู่ระบบด้วยบัญชี Google ที่ใช้กับแอปการเงิน', true, false);
+}
+gChrome.onclick = () => { location.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end'; };
+gCopy.onclick = () => {
+  const done = () => { gCopy.textContent = 'คัดลอกแล้ว — วางในช่องที่อยู่ของ Chrome'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(location.origin + location.pathname).then(done, () => prompt('คัดลอกลิงก์นี้', location.origin + location.pathname));
+  else prompt('คัดลอกลิงก์นี้', location.origin + location.pathname);
+};
 if (USE_MOCK) { gate.hidden = true; startApp(); }
 else {
   window.__store = store;
@@ -1774,13 +1795,13 @@ else {
     clearTimeout(t);
     t = setTimeout(() => { if (started) api('getBootstrap').then(b => { S.boot = b; dirty(); renderYearBar(); refreshView(); }, () => {}); }, 300);
   });
-  gIn.onclick = () => { gMsg.textContent = 'กำลังเข้าสู่ระบบ…'; store.signIn().catch(e => showGate('เข้าสู่ระบบไม่สำเร็จ: ' + (e && e.message || e), true, false)); };
+  gIn.onclick = () => { gMsg.textContent = 'กำลังเข้าสู่ระบบ…'; store.signIn().catch(e => showGate('เข้าสู่ระบบไม่สำเร็จ: ' + (e && e.message || e), true, false, !!loginWindow(navigator.userAgent, matchMedia('(display-mode: standalone)').matches))); };
   gOut.onclick = () => store.signOut();
   try {
     await store.startStore();
     store.onAuth(a => {
       if (a.denied) return showGate('บัญชีนี้ไม่มีสิทธิ์ใช้ข้อมูลนี้', false, true);
-      if (!a.user) return showGate('เข้าสู่ระบบด้วยบัญชี Google ที่ใช้กับแอปการเงิน', true, false);
+      if (!a.user) return loginGate();
       gate.hidden = true;
       if (!started) { started = true; startApp(); } else refreshAll();
     });
