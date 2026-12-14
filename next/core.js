@@ -13,7 +13,7 @@ export const T = {
   CARD: 'ชำระบัตรเครดิต', CARRY: 'ยกยอดบัตรเครดิต', WITHDRAW: 'ถอนเงินสด', DEPOSIT: 'ฝากเงินสด',
   TRANSFER: 'โอนระหว่างบัญชี', CASH_ADJ: 'ปรับยอดเงินสด', CASH_CARRY: 'ยกยอดเงินสด', ACC_ADJ: 'ปรับยอดบัญชี'
 };
-export const VERSION = { v: '2.0', date: '10 ธ.ค. 2569', note: 'ย้ายมา Firebase' };
+export const VERSION = { v: '2.1', date: '14 ธ.ค. 2569', note: 'หมวดแบบกางลงมา · drop down ปันผล/จำนอง · หัวหน้าใหม่ · PIN ก่อนเข้าแอป' };
 
 /* หน้าต่างที่ล็อกอินด้วย Google ไม่ได้ (ป็อปอัปค้าง): 'inapp' = เบราว์เซอร์ในแอปแชท/WebView, 'installed' = แอปที่ติดตั้งบนหน้าจอ, '' = เบราว์เซอร์ปกติ */
 export function loginWindow(ua, standalone) {
