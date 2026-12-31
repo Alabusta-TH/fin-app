@@ -298,8 +298,8 @@ select.field{appearance:none;background-image:linear-gradient(45deg,transparent 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ── หน้ากราฟ (v1.3) ── */
-[data-theme="dark"]{--c1:#3987e5;--c2:#d95926;--c3:#199e70;--c4:#c98500;--c5:#d55181;--c6:#0ca30c;--c7:#9085e9;--flow:#25304a;--axis:#33415f}
-[data-theme="light"]{--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a;--c4:#eda100;--c5:#e87ba4;--c6:#008300;--c7:#6250d6;--flow:#dde3ee;--axis:#c9d2e0}
+[data-theme="dark"]{--c1:#3987e5;--c2:#d95926;--c3:#199e70;--c4:#c98500;--c5:#d55181;--c6:#0ca30c;--c7:#9085e9;--c8:#7fd6e8;--c9:#f2b8a0;--flow:#25304a;--axis:#33415f}
+[data-theme="light"]{--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a;--c4:#eda100;--c5:#e87ba4;--c6:#008300;--c7:#6250d6;--c8:#0b5f73;--c9:#7a2e12;--flow:#dde3ee;--axis:#c9d2e0}
 .nav{grid-template-columns:repeat(6,1fr)}
 .nav button{font-size:11px}
 .chgrid{display:grid;gap:14px}
@@ -432,6 +432,78 @@ select.field option{color:var(--text);background:var(--card)}
 .pinrow{display:flex;justify-content:center;margin:4px 0 0}
 .pinrow .ghost{display:inline-flex;align-items:center;gap:6px}
 .pinrow .ghost svg{width:16px;height:16px}
+/* v2.3 หน้าลงทุน: พอร์ต · ซื้อขาย · ปันผล */
+.phero .phs small.up{color:var(--inc)} .phero .phs small.down{color:var(--bad)}
+.invgrid{display:grid;gap:14px}
+.invgrid .card{min-width:0}
+@media (min-width:900px){.invgrid.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}.invgrid .wide{grid-column:1/-1}}
+#divSub{font-size:13.5px;margin-bottom:12px}
+@media (max-width:899px){#itab-div .card+.card{margin-top:14px}}
+.chk.t3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.chk.t3>div{padding:10px;background:var(--card);box-shadow:var(--shadow)}
+.chk.t3 .l{font-size:12px;white-space:nowrap}
+.chk.t3 .v{font-size:clamp(13.5px,3.9vw,20px)}
+.alloc{display:flex;gap:2px;height:12px;border-radius:8px;overflow:hidden;background:var(--card2);margin:2px 0 10px}
+.alloc i{min-width:5px}
+.alrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:var(--muted)}
+.alrow i{width:10px;height:10px;border-radius:3px;flex:none}
+.alrow .n{flex:1;min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alrow.c .n{white-space:normal;line-height:1.4}
+.anote{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.hold{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.hold:first-child{border-top:0}
+.hold.f{grid-template-columns:10px minmax(0,1fr) auto}
+.hold.f>i{width:10px;height:10px;border-radius:3px}
+.hold .tk{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.hold .tk.th{background:var(--cash-soft);color:var(--cash)}
+.hold .tk svg{width:20px;height:20px}
+.hold .n{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.hold .n small{font-weight:500;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.hold .d{font-size:12px;color:var(--muted);line-height:1.5;margin-top:1px}
+.hold .d.down{color:var(--bad)}
+.hold .d span{white-space:nowrap}
+.hold .r{text-align:right;white-space:nowrap}
+.hold .r b{display:block;font-weight:600;font-size:14.5px}
+.hold .r small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.hold .r small.up{color:var(--inc)} .hold .r small.down{color:var(--bad)}
+.tsell{color:var(--exp)}
+#itab-trade .primary{margin-top:0}
+#itab-trade>.ghost{width:100%;margin:10px 0 14px;min-height:46px}
+.trd{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;min-height:56px;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text);text-align:left}
+.trd:first-child{border-top:0}
+.trd:hover b,.trd:focus-visible b{color:var(--accent)}
+.trd .bd{font-size:11.5px;font-weight:700;text-align:center;padding:3px 0;border-radius:8px;background:var(--inc-soft);color:var(--inc)}
+.trd .bd.s{background:var(--exp-soft);color:var(--exp)}
+.trd b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.trd small{display:block;font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.trd b span{white-space:nowrap}
+#tradeBody .card:not(.empty){padding-top:6px;padding-bottom:6px}
+.trd .r{text-align:right;white-space:nowrap}
+.trd .r small.up{color:var(--inc)} .trd .r small.down{color:var(--bad)}
+.invgrid .gtitle{margin:4px 2px -6px}
+/* ฟอร์มซื้อขายในแผ่นล่าง */
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.fgrid .full{grid-column:1/-1}
+.fgrid>[hidden]{display:none}
+.fgrid .lbl{margin:10px 0 6px;white-space:nowrap}
+.fgrid .field{height:48px;padding-top:0;padding-bottom:0}
+.fgrid .cdiff{margin-top:4px}
+#tPay .lbl{margin:10px 0 6px}
+#shSub:empty{display:none}
+input[type=date].field{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+input[type=date].field::-webkit-date-and-time-value{text-align:left}
+[data-theme="dark"] input[type=date]{color-scheme:dark}
+#shBody .seg{margin-bottom:0}
+#shBody .seg small{display:block;font-weight:500;font-size:12px}
+.tsum{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft);border-radius:12px;padding:8px 14px;margin-top:12px;font-size:14px}
+.tsum .r{min-width:0;text-align:right;overflow-wrap:anywhere}
+.tsum b{display:block;font-size:19px;line-height:1.25;color:var(--accent)}
+.tsum small{font-size:12.5px;color:var(--muted)}
+.cashpick{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);color:var(--text);text-align:left}
+.cashpick:hover{border-color:var(--accent)}
+.cashpick .t{flex:1;min-width:0;font-weight:600}
+.cashpick .t small{display:block;font-weight:500;font-size:12.5px;color:var(--muted)}
+.sheet .row2 .primary[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -452,6 +524,7 @@ select.field option{color:var(--text);background:var(--card)}
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/></symbol>
@@ -464,7 +537,7 @@ select.field option{color:var(--text);background:var(--card)}
     <button data-go="overview" class="on"><svg class="i"><use href="#i-home"/></svg>ภาพรวม</button>
     <button data-go="charts"><svg class="i"><use href="#i-chart"/></svg>กราฟ</button>
     <button data-go="add"><svg class="i"><use href="#i-plus"/></svg>บันทึกรายรับ-รายจ่าย</button>
-    <button data-go="dividend"><svg class="i"><use href="#i-coins"/></svg>ปันผล</button>
+    <button data-go="invest"><svg class="i"><use href="#i-trend"/></svg>ลงทุน</button>
     <button data-go="interest"><svg class="i"><use href="#i-land"/></svg>ดอกเบี้ยจำนอง</button>
     <button data-go="history"><svg class="i"><use href="#i-clock"/></svg>ประวัติ</button>
     <div class="foot">ข้อมูลเก็บใน Firebase (ใช้ได้ตอนออฟไลน์)<br><span id="fileName">—</span> <select class="yearsel" aria-label="เปลี่ยนปี"></select></div>
@@ -562,31 +635,44 @@ select.field option{color:var(--text);background:var(--card)}
       </div>
     </section>
 
-    <!-- ปันผล -->
-    <section class="view" id="v-dividend" aria-label="ปันผล">
-      <div class="phero t-inc">
-        <span class="phi"><svg class="i"><use href="#i-coins"/></svg></span>
-        <div><h1 class="h1">บันทึกปันผล</h1><p class="sub" id="divSub">ยอด USD แปลงเป็นบาทด้วยอัตราในชีต Assets</p></div>
-        <div class="phs"><span class="l" id="divHeroL">ปันผลเดือนนี้</span><span class="v"><b class="num" id="divHeroV">—</b><small id="divHeroS"></small></span></div>
+    <!-- ลงทุน: พอร์ต · ซื้อขาย · ปันผล -->
+    <section class="view" id="v-invest" aria-label="ลงทุน">
+      <div class="phero" id="invHero">
+        <span class="phi"><svg class="i"><use href="#i-trend"/></svg></span>
+        <div><h1 class="h1">ลงทุน</h1><p class="sub" id="invSub">หุ้น กองทุน และปันผล ในที่เดียว</p></div>
+        <div class="phs"><span class="l" id="invHeroL">มูลค่าพอร์ต</span><span class="v"><b class="num" id="invHeroV">—</b><small class="num" id="invHeroS"></small></span></div>
       </div>
-      <div class="formgrid">
-        <div class="card formwrap">
-          <div class="seg">
-            <button class="on i" data-mkt="TH">หุ้นไทย</button>
-            <button class="i" data-mkt="US">US ETF</button>
+      <div class="seg three" id="iSeg" role="tablist" style="max-width:620px">
+        <button class="c" data-itab="port" role="tab">พอร์ต</button><button class="c" data-itab="trade" role="tab">ซื้อขาย</button><button class="c" data-itab="div" role="tab">ปันผล</button>
+      </div>
+      <div id="itab-port"><div class="empty">กำลังโหลด…</div></div>
+      <div id="itab-trade" class="formwrap" hidden>
+        <button class="primary" type="button" data-trade=""><svg class="i"><use href="#i-plus"/></svg>บันทึกซื้อขาย</button>
+        <button class="ghost" type="button" data-cashpick="1">ปรับเงินสดในพอร์ต</button>
+        <div class="invgrid" id="tradeBody"><div class="empty">กำลังโหลด…</div></div>
+      </div>
+      <div id="itab-div" hidden>
+        <div class="formgrid">
+          <div class="card formwrap">
+            <h3>บันทึกปันผล</h3>
+            <p class="sub" id="divSub">ยอด USD แปลงเป็นบาทด้วยอัตราในชีต Assets</p>
+            <div class="seg">
+              <button class="on i" data-mkt="TH">หุ้นไทย</button>
+              <button class="i" data-mkt="US">US ETF</button>
+            </div>
+            <label class="lbl" for="tkSel">Ticker</label>
+            <select class="field" id="tkSel"></select>
+            <label class="sr" for="damt">จำนวนปันผล</label>
+            <div class="amount"><span class="cur" id="dcur">฿</span><input id="damt" inputmode="decimal" autocomplete="off" placeholder="0.00" class="num"></div>
+            <div class="hint num" id="dconv">&nbsp;</div>
+            <label class="lbl" for="daccSel">รับเข้าบัญชี</label>
+            <select class="field" id="daccSel"></select>
+            <label class="lbl" for="dnote">โน้ต (ไม่บังคับ)</label>
+            <input id="dnote" class="field" placeholder="เช่น ปันผลไตรมาส 4" maxlength="60">
+            <button class="primary" id="dSave" disabled><svg class="i"><use href="#i-check"/></svg>บันทึกปันผล</button>
           </div>
-          <label class="lbl" for="tkSel">Ticker</label>
-          <select class="field" id="tkSel"></select>
-          <label class="sr" for="damt">จำนวนปันผล</label>
-          <div class="amount"><span class="cur" id="dcur">฿</span><input id="damt" inputmode="decimal" autocomplete="off" placeholder="0.00" class="num"></div>
-          <div class="hint num" id="dconv">&nbsp;</div>
-          <label class="lbl" for="daccSel">รับเข้าบัญชี</label>
-          <select class="field" id="daccSel"></select>
-          <label class="lbl" for="dnote">โน้ต (ไม่บังคับ)</label>
-          <input id="dnote" class="field" placeholder="เช่น ปันผลไตรมาส 4" maxlength="60">
-          <button class="primary" id="dSave" disabled><svg class="i"><use href="#i-check"/></svg>บันทึกปันผล</button>
+          <div class="card"><h3>ปันผลเดือนนี้</h3><div class="list" id="divList"></div></div>
         </div>
-        <div class="card"><h3>ปันผลเดือนนี้</h3><div class="list" id="divList"></div></div>
       </div>
     </section>
 
@@ -638,7 +724,7 @@ select.field option{color:var(--text);background:var(--card)}
   <button data-go="overview" class="on"><svg class="i"><use href="#i-home"/></svg><span>ภาพรวม</span></button>
   <button data-go="charts"><svg class="i"><use href="#i-chart"/></svg><span>กราฟ</span></button>
   <button data-go="add" class="add" aria-label="บันทึก"><span class="bub"><svg class="i"><use href="#i-plus"/></svg></span><span>บันทึก</span></button>
-  <button data-go="dividend"><svg class="i"><use href="#i-coins"/></svg><span>ปันผล</span></button>
+  <button data-go="invest"><svg class="i"><use href="#i-trend"/></svg><span>ลงทุน</span></button>
   <button data-go="interest"><svg class="i"><use href="#i-land"/></svg><span>จำนอง</span></button>
   <button data-go="history"><svg class="i"><use href="#i-clock"/></svg><span>ประวัติ</span></button>
 </nav>
@@ -688,7 +774,8 @@ function api(name) {
 }
 
 /* ───────── State & utils ───────── */
-var S = { boot: null, month: new Date().getMonth() + 1, view: 'overview', type: 'รายจ่าย', cat: null, mkt: 'TH', ticker: null, hFilter: 'รายจ่าย', hPay: '', history: null, overview: null, acc: { add: '', to: '', div: '', int: '', edit: '' }, ov: {}, shown: '' };
+var S = { boot: null, month: new Date().getMonth() + 1, view: 'overview', type: 'รายจ่าย', cat: null, mkt: 'TH', ticker: null, hFilter: 'รายจ่าย', hPay: '', history: null, overview: null, acc: { add: '', to: '', div: '', int: '', edit: '' }, ov: {}, shown: '', inv: null, itab: readTab(), iport: 'Main' };
+function readTab() { var t = ''; try { t = localStorage.getItem('fin-next-itab'); } catch (e) {} return t === 'trade' || t === 'div' ? t : 'port'; }   // แท็บของหน้าลงทุนที่เปิดล่าสุด
 var PAY = 'โอน';
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 var TH_MF = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -735,16 +822,26 @@ function toast(msg, opts) {
   var b = $('#toastBtn'); b.hidden = !opts.action;
   b.onclick = function () { t.classList.remove('on'); opts.action(); };
   t.classList.add('on'); clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.classList.remove('on'); }, opts.action ? 6000 : 3200);
+  toastTimer = setTimeout(function () { t.classList.remove('on'); }, opts.action || opts.long ? 6000 : 3200);
 }
 function fail(e) { toast((e && e.message) || 'เกิดข้อผิดพลาด', { err: true }); }
 function openSheet(o) {
   $('#shTitle').textContent = o.title; $('#shSub').textContent = o.sub || '';
   $('#shBody').innerHTML = o.body || '';
-  var ok = $('#shOk'); ok.innerHTML = o.okText; ok.disabled = false;
+  var ok = $('#shOk'); ok.innerHTML = o.okText || ''; ok.disabled = false; ok.hidden = !o.okText;   // ไม่มี okText = แผ่นให้เลือกอย่างเดียว
   ok.onclick = function () { ok.disabled = true; ok.innerHTML = '<span class="spin"></span>'; o.onOk().then(closeSheet, function (e) { ok.disabled = false; ok.innerHTML = o.okText; fail(e); }); };
   $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
-  var first = $('#shBody input'); if (first) setTimeout(function () { first.focus(); }, 250);
+  var first = $('#shBody input:not([type=date])'); if (first) setTimeout(function () { first.focus(); }, 250);
+}
+function delRow(id) { return '<div class="delrow"><button class="ghost danger" type="button" id="' + id + '"><svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-undo"/></svg> ลบรายการนี้</button></div>'; }
+/** ปุ่มลบในแผ่นล่าง: แตะครั้งแรกถามก่อน แตะอีกครั้งใน 4 วินาทีจึงลบ · run คืน promise (ไม่สำเร็จ = ปุ่มกลับมาเหมือนเดิม) */
+function delButton(del, run) {
+  var armed = false, reset = function () { armed = false; del.classList.remove('arm'); del.textContent = 'ลบรายการนี้'; };
+  del.onclick = function () {
+    if (!armed) { armed = true; del.classList.add('arm'); del.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ'; setTimeout(function () { if (armed) reset(); }, 4000); return; }
+    armed = false; del.disabled = true; del.innerHTML = '<span class="spin"></span>';
+    run().then(closeSheet, function (e) { del.disabled = false; reset(); fail(e); });
+  };
 }
 function closeSheet() { $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); }
 
@@ -779,7 +876,7 @@ function refreshView() {
   if (!S.boot) return;
   if (S.view === 'overview') loadOverview();
   if (S.view === 'add') { renderCats(); loadToday(); }
-  if (S.view === 'dividend') { renderTickers(); loadHistory().then(renderDivList); }
+  if (S.view === 'invest') renderInvest();
   if (S.view === 'interest') renderInterest();
   if (S.view === 'history') loadHistory().then(renderHistory);
   if (S.view === 'charts') loadCharts();
@@ -1027,7 +1124,11 @@ function renderBalances(b) {
 }
 /* v2.2 กระเป๋า Dime: บาทและดอลลาร์คนละบรรทัด ปรับยอดทีละกระเป๋า */
 function pocketName(cur) { return cur === 'USD' ? 'Dime ดอลลาร์' : 'Dime บาท'; }
-function pocketMoney(cur, n, d) { return cur === 'USD' ? usd(n) : (n < 0 ? '−' : '') + baht(Math.abs(n), d); }
+function pocketMoney(cur, n, d) {   // d = แสดงเศษสตางค์ของบาทด้วย (มีเศษ = 2 ตำแหน่งเสมอ)
+  if (cur === 'USD') return usd(n);
+  var v = Math.abs(n), cents = d && Math.round(v * 100) % 100;
+  return (n < 0 ? '−' : '') + (cents ? '฿' + nfUsd.format(v) : baht(v));
+}
 function pocketRow(d, cur) {
   var isUsd = cur === 'USD', v = isUsd ? d.usd : d.thb, unset = d.need.indexOf(cur) >= 0;
   var sub = unset ? 'ยังไม่ได้ตั้งยอดจากแอป Dime' : v < 0 ? 'ติดลบ — ปรับยอดให้ตรงกับแอป Dime' : d.ready ? 'เงินสดเพื่อการลงทุน' : 'รอตั้งยอดอีกกระเป๋า งบดุลจึงจะใช้ยอดนี้';
@@ -1036,8 +1137,8 @@ function pocketRow(d, cur) {
     (unset ? '—' : pocketMoney(cur, v) + (isUsd ? '<small>≈ ' + pocketMoney('THB', d.usdThb) + '</small>' : '')) + '</span>' +
     '<button class="ghost sm" data-pocket="' + cur + '">' + (unset ? 'ตั้งยอด' : 'ปรับยอด') + '</button></div>';
 }
-function openPocketAdjust(cur) {
-  var d = S.overview && S.overview.balances && S.overview.balances.dime;
+function openPocketAdjust(cur, ov) {   // ov = ภาพรวมของเดือนที่จะปรับ (หน้าลงทุนส่งมาเอง) · ไม่ส่ง = เดือนที่หน้าภาพรวมแสดงอยู่
+  var o = ov || S.overview, d = o && o.balances && o.balances.dime;
   if (!d) return;
   var isUsd = cur === 'USD', now = isUsd ? d.usd : d.thb, unset = d.need.indexOf(cur) >= 0, name = pocketName(cur);
   var money = function (n) { return pocketMoney(cur, n, 1); };
@@ -1051,10 +1152,10 @@ function openPocketAdjust(cur) {
     okText: '<svg class="i"><use href="#i-check"/></svg>' + (unset ? 'ตั้งยอด' : 'ปรับยอด'),
     onOk: function () {
       var raw = String($('#pkAmt').value).replace(/,/g, '').trim();
-      return api('adjustBalance', { account: 'Dime', cur: cur, amount: raw, month: S.month, note: $('#pkNote').value }).then(function (r) {
+      return api('adjustBalance', { account: 'Dime', cur: cur, amount: raw, month: o.month, note: $('#pkNote').value }).then(function (r) {
         dirty();
         toast(!r.id ? 'ยอดตรงกันแล้ว ไม่ต้องปรับ' : name + ' ' + money(r.balance) + (unset ? '' : ' (' + (r.diff > 0 ? '+' : '') + money(r.diff) + ')'));
-        if (S.view === 'overview') loadOverview();
+        refreshView();
       });
     }
   });
@@ -1303,8 +1404,261 @@ function undo(cat, month) {
     dirty(); toast('ย้อนแล้ว −' + nf2.format(r.value) + ' จาก ' + short(cat));
     if (S.view === 'add') renderAddHero();
     if (S.view === 'history') loadHistory().then(renderHistory);
-    if (S.view === 'dividend') loadHistory().then(renderDivList);
+    if (onDivTab()) loadHistory().then(renderDivList);
   }, fail);
+}
+
+/* ───────── v2.3 ลงทุน ─────────
+ * พอร์ตและซื้อขายเป็นของปีไฟล์ชีตล่าสุดเสมอ (S.inv.p.yearBE) ไม่ตามปีที่เลือกดู · แท็บปันผลยังตามเดือนที่เลือก */
+function onDivTab() { return S.view === 'invest' && S.itab === 'div'; }
+function setInvTab(t) {
+  S.itab = t;
+  try { localStorage.setItem('fin-next-itab', t); } catch (e) {}
+  renderInvest();
+}
+function loadInvest() {
+  syncing(1);
+  return Promise.all([api('getPortfolio'), api('getTrades')]).then(function (r) { syncing(-1); return (S.inv = { p: r[0], h: r[1] }); }, function (e) { syncing(-1); throw e; });
+}
+function renderInvest() {
+  $$('#iSeg button').forEach(function (b) { var on = b.dataset.itab === S.itab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  ['port', 'trade', 'div'].forEach(function (t) { $('#itab-' + t).hidden = t !== S.itab; });
+  $('#invHero').className = 'phero' + (S.itab === 'div' ? ' t-inc' : '');
+  $('#invHeroS').className = 'num';
+  if (S.itab === 'div') { $('#invSub').textContent = INV_SUB; renderTickers(); loadHistory().then(renderDivList); return; }
+  drawInvest();   // ของที่โหลดไว้ขึ้นก่อน แล้วแทนด้วยของล่าสุด
+  loadInvest().then(drawInvest, fail);
+}
+var INV_SUB = 'หุ้น กองทุน และปันผล ในที่เดียว';
+function drawInvest() {
+  if (!S.inv || S.view !== 'invest' || S.itab === 'div') return;
+  $('#invSub').textContent = S.inv.p.yearBE === S.boot.yearBE ? INV_SUB : 'พอร์ตและซื้อขายเป็นของปี ' + S.inv.p.yearBE + ' เสมอ (ไม่ตามปีที่เลือกดู)';
+  if (S.itab === 'port') renderPortfolio(S.inv.p); else renderTrades(S.inv.h);
+}
+
+var nfPct = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 1 }), nfUnit = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 8 });
+var nfPct2 = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
+function pct(x) { return nfPct.format(x).replace('-', '−') + '%'; }
+function unitsText(n) { return nfUnit.format(n) + ' หน่วย'; }
+function priceText(cur, n) { return cur === 'USD' ? usd(n) : '฿' + nfUsd.format(n); }
+function gainPct(x) { var v = Math.round(x * 1000) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '') + pct(Math.abs(v)); }
+function gainB(n) { return (Math.round(n) > 0 ? '+' : '') + chB(Math.round(n)); }
+function tone(n) { return Math.round(n) > 0 ? 'up' : Math.round(n) < 0 ? 'down' : ''; }
+function tiles3(list, note) {   // [[หัวข้อ, ค่า, คลาสสี]] · note = คำกำกับใต้กล่อง
+  return '<div class="wide"><div class="chk t3">' + list.map(function (x) { return '<div><div class="l">' + x[0] + '</div><div class="v num ' + (x[2] || '') + '">' + x[1] + '</div></div>'; }).join('') + '</div>' +
+    (note ? '<p class="anote">' + note + '</p>' : '') + '</div>';
+}
+
+function renderPortfolio(p) {
+  if (S.iport === 'jitta' && !p.fund) S.iport = 'Main';   // งบดุลไม่มีแถวหรือยอด Jitta = ไม่มีชิป
+  var id = S.iport, chips = [['Main', 'Main'], ['Emergency', 'Emergency']].concat(p.fund ? [['jitta', 'Jitta']] : [], [['all', 'ทั้งหมด']]);
+  $('#invHeroS').className = 'num';
+  $('#itab-port').innerHTML = '<div class="invgrid cols">' +
+    '<div class="chips wide">' + chips.map(function (x) {
+      return '<button class="chip' + (x[0] === id ? ' on' : '') + '" type="button" data-iport="' + x[0] + '" aria-pressed="' + (x[0] === id) + '">' + x[1] + '</button>';
+    }).join('') + '</div>' + (id === 'jitta' ? renderFund(p.fund) : id === 'all' ? renderAllPorts(p) : renderPort(p, id)) + '</div>';
+}
+function renderPort(p, id) {
+  var port = p.ports[id];
+  gainHero('มูลค่าพอร์ต ' + id, port.valueThb, port);
+  return gainTiles(port) + allocCard(p, port) + holdCard(p, p.rows.filter(function (r) { return r.port === id; }));
+}
+function gainHero(label, value, port) {   // ยอดรวม + กำไรที่ยังไม่ขาย
+  setHero('inv', label, chB(value), port.investedThb > 0 ? gainB(port.unrealThb) + ' (' + gainPct(port.unrealThb / port.investedThb) + ')' : '');
+  $('#invHeroS').className = 'num ' + tone(port.unrealThb);
+}
+function gainTiles(port, note) {
+  return tiles3([['เงินที่ลงไป', chB(port.investedThb)], ['กำไรยังไม่ขาย', gainB(port.unrealThb), tone(port.unrealThb)], ['กำไรขายแล้ว', gainB(port.realizedThb), tone(port.realizedThb)]], note);
+}
+
+/** ชิป "ทั้งหมด": Dime + Jitta แยกตามประเภทสินทรัพย์ · กำไรและรายการที่ถือเป็นของ Dime เท่านั้น (Jitta ไม่มีข้อมูลต้นทุน) */
+var CLASSES = ['หุ้นไทย', 'หุ้นสหรัฐฯ', 'หุ้นประเทศพัฒนาแล้วนอกสหรัฐฯ', 'ทองคำ', 'หุ้นตลาดเกิดใหม่', 'หุ้นรายอุตสาหกรรม (ทั่วโลก)', 'ตราสารหนี้ระยะสั้น', 'เงินสด', 'หุ้นกู้'];   // ลำดับ = สีประจำประเภท · อื่น ๆ = สีเทา
+function renderAllPorts(p) {
+  var o = p.overview, port = p.ports.all;
+  if (p.fund) setHero('inv', 'มูลค่าทุกพอร์ต', chB(o.totalThb), 'Dime + Jitta'); else gainHero('มูลค่าทุกพอร์ต', o.totalThb, port);
+  var list = o.classes.filter(function (c) { return c.valueThb; }).map(function (c) {
+    return { name: esc(c.cls), say: chB(c.valueThb) + ' · ' + pct(c.pct * 100), part: c.pct, col: barCol(CLASSES.indexOf(c.cls)) };
+  });
+  return gainTiles(port, p.fund ? 'เฉพาะ Dime ไม่รวม Jitta' : '') +
+    (list.length ? '<div class="card"><h3>สัดส่วนทุกพอร์ต <small>ตามประเภทสินทรัพย์</small></h3>' + allocBar(list) + allocRows(list, ' c') + '</div>' : '') + holdCard(p, p.rows);
+}
+
+/** ชิป Jitta: มีแค่ยอดรวมและสัดส่วนที่พิมพ์ไว้ในงบดุล ไม่มีกำไรและเป้า % */
+function renderFund(f) {
+  setHero('inv', 'มูลค่ากองทุน Jitta', chB(f.valueThb), 'ยอดเดือน ' + TH_MF[f.month - 1]);
+  var say = function (n) { return nfPct2.format(n) + '%'; };   // ตามที่พิมพ์ในชีต ไม่ปัดเหลือตำแหน่งเดียว
+  var list = f.items.map(function (x, i) { return { name: esc(x.ticker), say: say(x.pct), part: x.pct, col: barCol(i) }; });
+  return '<div class="card wide"><h3>' + esc(f.label || 'กองทุน Jitta') + (f.mixOk ? ' <small>' + (f.asOf ? 'สัดส่วน ณ ' + esc(f.asOf) : 'ไม่ระบุวันที่') + '</small>' : '') + '</h3>' +
+    (f.mixOk ? allocBar(list) + '<div>' + f.items.map(function (x, i) {
+      return '<div class="hold f"><i style="background:' + list[i].col + '"></i><div><div class="n">' + list[i].name + '</div>' + (x.cls === x.ticker ? '' : '<div class="d">' + esc(x.cls) + '</div>') + '</div>' +
+        '<div class="r num"><b>' + list[i].say + '</b><small>≈ ' + chB(x.valueThb) + '</small></div></div>';
+    }).join('') + '</div>' : '<div class="empty">' + (f.sumPct >= 99 && f.sumPct <= 101 ? 'อ่านสัดส่วนในช่อง S ได้ไม่ครบทุกรายการ' :   // ผลรวมใช้ได้ แต่มีตัวที่ไม่รู้ชื่อ
+      'สัดส่วนในช่อง S รวมได้ ' + say(f.sumPct) + (f.sumPct > 100 ? ' เกิน' : ' ไม่ครบ') + ' 100%') + '</div>') +
+    '<p class="anote">Jitta ปรับพอร์ตให้เอง แก้ยอดและสัดส่วนในชีตงบดุล</p></div>';
+}
+
+/* แถบสัดส่วน: list = [{name (esc แล้ว), say, part = ขนาดเทียบกัน, col}] · ยอดติดลบอยู่ในรายการแต่ไม่อยู่ในแถบ */
+function barCol(i) { return i >= 0 && i < 9 ? 'var(--c' + (i + 1) + ')' : 'var(--faint)'; }
+function allocBar(list) {
+  return '<div class="alloc" role="img" aria-label="' + list.map(function (x) { return x.name + ' ' + x.say; }).join(', ') + '">' +
+    list.filter(function (x) { return x.part > 0; }).map(function (x) { return '<i style="flex:' + x.part + ' 0 0;background:' + x.col + '"></i>'; }).join('') + '</div>';
+}
+function allocRows(list, cls) {
+  return list.map(function (x) { return '<div class="alrow' + (cls || '') + '"><i style="background:' + x.col + '"></i><span class="n">' + x.name + '</span><span class="num">' + x.say + '</span></div>'; }).join('');
+}
+
+/** แถบสัดส่วนตามกลุ่ม · สีผูกกับลำดับกลุ่มของทุกพอร์ต สลับชิปแล้วกลุ่มเดิมยังสีเดิม · targetPct = 0–100, actualPct = 0–1 */
+function allocCard(p, port) {
+  var order = p.ports.all.groups.map(function (g) { return g.group; });
+  var list = port.groups.filter(function (g) { return g.valueThb || g.targetPct; }).map(function (g) {
+    return { name: esc(g.group || 'อื่น ๆ'), say: 'จริง ' + pct(g.actualPct * 100) + ' · เป้า ' + pct(g.targetPct), part: g.actualPct, col: barCol(order.indexOf(g.group)) };
+  });
+  return list.length ? '<div class="card"><h3>สัดส่วนพอร์ต <small>ตามมูลค่าตอนนี้</small></h3>' + allocBar(list) + allocRows(list) + '</div>' : '';
+}
+
+function holdCard(p, rows) {
+  var held = rows.filter(function (r) { return r.mode !== 'CASH' && (r.units || r.valueThb); }).sort(function (a, b) { return b.valueThb - a.valueThb; });
+  var cash = rows.filter(function (r) { return r.mode === 'CASH' && (r.ticker === 'CASH' || (r.usd == null ? r.valueThb : r.usd)); });
+  var html = held.map(holdRow).join('') + cash.map(function (r) { return cashRow(r, p.dime.need); }).join('');
+  return '<div class="card"><h3>ที่ถืออยู่' + (p.pricesAt ? ' <small class="num">ราคา ณ ' + priceTime(p.pricesAt) + ' (จากชีต)</small>' : '') + '</h3>' +
+    '<div>' + (html || '<div class="empty">' + (p.rows.length ? 'พอร์ตนี้ยังไม่มีรายการ' : 'ยังไม่มีข้อมูลพอร์ต — เพิ่มได้ที่ชีต 📦 Assets') + '</div>') + '</div></div>';
+}
+function priceTime(ms) {   // วันนี้ = แค่เวลา · วันก่อน ๆ ใส่วันที่ด้วย
+  var d = new Date(ms), day = d.toDateString() === new Date().toDateString() ? '' : d.getDate() + ' ' + TH_M[d.getMonth()] + ' ';
+  return day + hhmm(d);
+}
+function holdRow(r) {
+  return '<div class="hold"><span class="tk' + (r.currency === 'THB' ? ' th' : '') + '" aria-hidden="true">' + esc(r.ticker.length > 5 ? r.ticker.slice(0, 4) : r.ticker) + '</span>' +
+    '<div><div class="n">' + esc(r.ticker) + (r.price ? ' <small class="num">' + priceText(r.currency, r.price) + '</small>' : '') + '</div>' +
+    '<div class="d num">' + (r.units ? '<span>' + unitsText(r.units) + '</span> · <span>ต้นทุนเฉลี่ย ' + priceText(r.currency, r.avgCost) + '</span>' : 'ไม่มีจำนวนหน่วยในชีต') + '</div></div>' +
+    '<div class="r num"><b>' + chB(r.valueThb) + '</b>' + (r.atCost ? '<small>ตามราคาซื้อ</small>' : r.units && r.costThb > 0 ? '<small class="' + tone(r.unrealPct * 1000) + '">' + gainPct(r.unrealPct) + '</small>' : '') + '</div></div>';
+}
+function cashRow(r, need) {   // need = กระเป๋าที่ยังไม่ได้ตั้งยอด · ตั้งครบทั้งสองกระเป๋าแล้วจึงเลิกใช้ยอดจากชีต
+  var thb = r.ticker === 'CASH', live = !thb && r.usd != null, low = (live ? r.usd : r.valueThb) < 0;
+  var name = thb ? 'เงินบาทใน Dime' : 'เงินดอลลาร์ใน Dime' + (S.iport === 'all' ? (r.port === 'Emergency' ? ' (ฉุกเฉิน)' : ' (Main)') : '');
+  var sub = need.length ? 'ยอดจากชีต · ' + (need.indexOf(thb ? 'THB' : 'USD') >= 0 ? 'ยังไม่ได้ตั้งยอดจากแอป Dime' : 'รอตั้งยอด' + curName(need[0]) + 'ด้วย') : low ? 'ติดลบ — จดเงินเข้าที่ค้าง (เช่น เงินโอน) ก่อน ถ้าครบแล้วค่อยปรับเงินสด' : 'เงินสดเพื่อการลงทุน';
+  return '<div class="hold"><span class="tk' + (thb ? ' th' : '') + '"><svg class="i"><use href="#i-coins"/></svg></span>' +
+    '<div><div class="n">' + name + '</div><div class="d' + (low ? ' down' : '') + '">' + sub + '</div></div>' +
+    '<div class="r num"><b' + (low ? ' class="down"' : '') + '>' + (live ? pocketMoney('USD', r.usd) + '</b><small>≈ ' + chB(r.valueThb) + '</small>' : chB(r.valueThb) + '</b>') + '</div></div>';
+}
+
+function renderTrades(h) {
+  var m = h.thisMonth;
+  setHero('inv', 'ซื้อสุทธิเดือนนี้', chB(m.buyThb - m.sellThb), m.count ? m.count + ' รายการ' : 'ยังไม่มีรายการ');
+  $('#tradeBody').innerHTML = tiles3([['ซื้อเดือนนี้', baht(m.buyThb), m.buyThb ? 'up' : ''], ['ขายเดือนนี้', baht(m.sellThb), m.sellThb ? 'tsell' : ''], ['ค่าธรรมเนียม', pocketMoney('THB', m.feeThb, 1)]]) +
+    (h.months.map(function (g) { return '<div class="gtitle">' + esc(g.label) + '</div><div class="card">' + g.items.map(tradeRow).join('') + '</div>'; }).join('') ||
+      '<div class="card empty">ยังไม่มีรายการซื้อขายในปี ' + S.inv.p.yearBE + '</div>');
+}
+function tradeRow(t) {
+  var sell = t.side === 'sell', d = String(t.date).split('-'), gain = t.realizedThb;
+  var info = [Number(d[2]) + ' ' + TH_M[d[1] - 1], t.price ? priceText(t.currency, t.price) : '', esc(t.note)].filter(Boolean).join(' · ');
+  return '<button class="trd" type="button" data-trade="' + esc(t.id) + '"><span class="bd' + (sell ? ' s' : '') + '">' + (sell ? 'ขาย' : 'ซื้อ') + '</span>' +
+    '<span><b class="num">' + esc(t.ticker) + ' · <span>' + unitsText(Math.abs(t.units)) + '</span></b><small class="num">' + info + '</small><small>' + payText(t) + '</small></span>' +
+    '<span class="r num"><b>' + baht(t.thb) + '</b>' + (t.fee ? '<small>ค่าธรรมเนียม ' + pocketMoney(t.currency, t.fee, 1) + '</small>' : '') +
+    (gain == null ? '' : '<small class="' + tone(gain) + '">กำไรขายแล้ว ' + gainB(gain) + '</small>') + '</span></button>';
+}
+var FROM_SHEET = 'ยกมาจากชีต ไม่หักกระเป๋า', NOT_LOADED = 'ยังโหลดพอร์ตไม่เสร็จ — รอสักครู่แล้วกดใหม่';
+function curName(cur) { return cur === 'USD' ? 'เงินดอลลาร์' : 'เงินบาท'; }
+function payText(t) { return t.payCur ? (t.side === 'sell' ? 'รับเข้า' : 'จ่ายจาก') + curName(t.payCur) : FROM_SHEET; }
+function findTrade(id) {
+  var out = null;
+  S.inv.h.months.forEach(function (g) { g.items.forEach(function (t) { if (t.id === id) out = t; }); });
+  return out;
+}
+function lastPay() { try { return localStorage.getItem('fin-next-paycur') === 'USD' ? 'USD' : 'THB'; } catch (e) { return 'THB'; } }
+function savePay(v) { try { localStorage.setItem('fin-next-paycur', v); } catch (e) {} }
+function todayIso() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }   // วันนี้ตามเวลาไทย เหมือน core.js
+
+/** ฟอร์มซื้อขายในแผ่นล่าง · item = รายการที่จะแก้ (ฝั่งและตัวหุ้นแก้ไม่ได้) · null = รายการใหม่ · ตรวจความถูกต้องที่ core.js ที่เดียว */
+function openTrade(item) {
+  if (!S.inv) return toast(NOT_LOADED);
+  var side = item ? item.side : 'buy', pay = item ? item.payCur : lastPay(), imported = !!item && !item.payCur;
+  var rows = S.inv.p.rows.filter(function (r) { return r.mode !== 'CASH'; });
+  function row() { var t = item ? item.ticker : $('#tTk').value; return S.inv.p.rows.filter(function (r) { return r.ticker === t; })[0]; }
+  function cur() { return item ? item.currency : (row() || {}).currency; }   // ยังไม่เลือกตัว = undefined
+  function val(id) { return $('#' + id).value; }
+  function inp(id, label, value, more) { return '<label class="lbl" for="' + id + '" id="' + id + 'L">' + label + '</label><input id="' + id + '" class="field num" inputmode="decimal" autocomplete="off" value="' + value + '"' + (more || '') + '>'; }
+  function num(n, d) { return n ? String(Number(Number(n).toFixed(d))) : ''; }
+  var fx = num((item && item.fx) || S.inv.p.fx, 6);
+  openSheet({
+    title: item ? 'แก้ไขรายการ' + (side === 'sell' ? 'ขาย ' : 'ซื้อ ') + item.ticker : 'บันทึกซื้อขาย',
+    sub: item ? 'ถ้าจดผิดตัวหรือผิดฝั่ง ให้ลบแล้วจดใหม่' : '',
+    body: (item ? '' :
+      '<div class="seg" id="tSide"><button class="i" type="button" data-side="buy">ซื้อ</button><button class="e" type="button" data-side="sell">ขาย</button></div>' +
+      '<label class="lbl" for="tTk">ตัวไหน</label><select class="field ph" id="tTk"' + (rows.length ? '' : ' disabled') + '><option value="" selected disabled>' + (rows.length ? 'เลือกหุ้นหรือกองทุน…' : 'ไม่มีรายชื่อในชีต Assets') + '</option>' +
+      rows.map(function (r) { return '<option value="' + esc(r.ticker) + '">' + esc(r.ticker + ' (' + r.port + ' · ' + r.currency + ')') + '</option>'; }).join('') + '</select>') +
+      '<div class="fgrid"><div><label class="lbl" for="tDate">วันที่</label><input id="tDate" class="field num" type="date" value="' + esc(item ? item.date : todayIso()) + '"></div>' +
+      '<div>' + inp('tUnits', 'จำนวนหน่วย', item ? num(Math.abs(item.units), 8) : '', ' placeholder="0"') + '<div class="cdiff num" id="tHeld" hidden></div></div>' +
+      '<div>' + inp('tPrice', '', item ? num(item.price, 8) : '', ' placeholder="0.00"') + '</div><div>' + inp('tFee', '', item ? num(item.fee, 8) || '0' : '0') + '</div>' +
+      '<div id="tFxBox">' + inp('tFx', 'อัตราแลกเปลี่ยน', fx) + '</div>' +
+      '<div id="tNoteBox"><label class="lbl" for="tNote">หมายเหตุ</label><input id="tNote" class="field" maxlength="80" placeholder="ไม่บังคับ" value="' + esc(item ? item.note : '') + '"></div></div>' +
+      '<div id="tPay"></div><div class="tsum" id="tSum"></div>' + (item ? delRow('tDel') : ''),
+    okText: '<svg class="i"><use href="#i-check"/></svg>บันทึก',
+    onOk: function () {
+      var isUsd = cur() === 'USD', ticker = item ? item.ticker : val('tTk');
+      var q = { date: val('tDate'), units: val('tUnits'), price: val('tPrice'), fee: val('tFee'), fx: val('tFx'), note: val('tNote'), payCur: pay };
+      return api(item ? 'editTrade' : 'addTrade', Object.assign(q, item ? { id: item.id } : { side: side, ticker: ticker })).then(function (r) {
+        if (!item && isUsd) savePay(pay);
+        var k = r.pocket;
+        if (k && k.low) toast('บันทึกแล้ว แต่' + curName(k.cur) + 'ใน Dime ติดลบ — ถ้ามีเงินเข้า Dime ที่ยังไม่ได้จด (เช่น เงินโอน) ให้จดก่อน ถ้าจดครบแล้วค่อยปรับเงินสด', { long: true });
+        else toast((item ? 'แก้ไขแล้ว · ' : 'บันทึกแล้ว · ') + (side === 'sell' ? 'ขาย ' : 'ซื้อ ') + ticker + ' ' + baht(r.thb) + (k ? ' · เหลือ' + curName(k.cur) + ' ' + pocketMoney(k.cur, k.left, 1) : ''));
+        dirty(); refreshView();
+      });
+    }
+  });
+  function payBox() {   // หุ้นไทยใช้กระเป๋าบาทเสมอ · รายการนำเข้าไม่กระทบกระเป๋า
+    var c = cur(), sell = side === 'sell', k = S.inv.p.dime;
+    if (!c) return '';
+    if (imported) return '<div class="cdiff">' + FROM_SHEET + '</div>';
+    if (c !== 'USD') return '<div class="cdiff">' + (sell ? 'รับเข้าเงินบาทใน Dime' : 'ใช้เงินบาทใน Dime') + '</div>';
+    return '<span class="lbl">' + (sell ? 'รับเข้า' : 'จ่ายจาก') + '</span><div class="seg">' + ['THB', 'USD'].map(function (x) {
+      var more = k.need.indexOf(x) >= 0 ? 'ยังไม่ได้ตั้งยอด' : 'มี ' + pocketMoney(x, x === 'USD' ? k.usd : k.thb, 1);
+      return '<button class="c' + (x === pay ? ' on' : '') + '" type="button" data-pay="' + x + '" aria-pressed="' + (x === pay) + '">' + curName(x) + ' <small class="num">(' + more + ')</small></button>';
+    }).join('') + '</div>';
+  }
+  function sum() {
+    var c = cur(), sell = side === 'sell', u = parseAmt(val('tUnits')), pr = parseAmt(val('tPrice')), fee = parseAmt(val('tFee')), rate = parseAmt(val('tFx'));
+    var t = Math.round((u * pr + (sell ? -fee : fee)) * 100) / 100, ok = c && u > 0 && pr > 0;
+    $('#tSum').innerHTML = '<span>' + (sell ? 'รวมได้รับ' : 'รวมจ่าย') + '</span><span class="r num"><b>' + (ok ? pocketMoney(c, t, 1) : '—') + '</b>' + (ok && c === 'USD' && rate > 0 ? '<small>≈ ' + pocketMoney('THB', t * rate, 1) + '</small>' : '') + '</span>';
+  }
+  function draw() {   // ฝั่ง ตัวหุ้น หรือกระเป๋าเปลี่ยน
+    var c = cur(), r = row(), isUsd = c === 'USD', sym = c ? (isUsd ? ' ($)' : ' (฿)') : '', held = $('#tHeld');
+    $$('#tSide button').forEach(function (b) { var on = b.dataset.side === side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#tPriceL').textContent = 'ราคาต่อหน่วย' + sym; $('#tFeeL').textContent = 'ค่าธรรมเนียม' + sym;
+    $('#tFxBox').hidden = !isUsd; $('#tNoteBox').classList.toggle('full', !isUsd);
+    held.hidden = !(side === 'sell' && r);
+    if (r) held.textContent = 'มี ' + unitsText(r.units - (item ? item.units : 0));   // แก้รายการขาย: นับหน่วยที่ขายไปในรายการนี้คืนก่อน
+    $('#tPay').innerHTML = payBox();
+    $$('#tPay [data-pay]').forEach(function (b) { b.onclick = function () { pay = b.dataset.pay; draw(); }; });
+    sum();
+  }
+  $$('#tSide button').forEach(function (b) { b.onclick = function () { side = b.dataset.side; draw(); }; });
+  if (!item) $('#tTk').onchange = function () { this.classList.remove('ph'); $('#tPrice').value = num((row() || {}).price, 4); draw(); };
+  ['tUnits', 'tPrice', 'tFee', 'tFx'].forEach(function (id) { $('#' + id).oninput = sum; });
+  if (item) delButton($('#tDel'), function () {
+    return api('deleteTrade', { id: item.id }).then(function () { toast('ลบรายการ' + (side === 'sell' ? 'ขาย ' : 'ซื้อ ') + item.ticker + ' แล้ว'); dirty(); refreshView(); });
+  });
+  draw();
+}
+
+/** ปรับเงินสดจากหน้าลงทุน: เงินสดเป็นของปีไฟล์ชีตล่าสุด จึงต้องเปิดดูปีนั้นอยู่ · ปรับที่เดือนปัจจุบันของปีนั้น ไม่ใช่เดือนที่เลือกดูค้างไว้ */
+function openCashPick() {
+  if (!S.inv) return toast(NOT_LOADED);
+  var y = S.inv.p.yearBE;
+  if (y !== S.boot.yearBE) return fail(new Error('เงินสดในพอร์ตเป็นของปี ' + y + ' — เลือก "ปีที่ดู" เป็นปี ' + y + ' ที่หน้าภาพรวมก่อน แล้วกดใหม่'));
+  api('getBootstrap').then(function (b) { return api('getOverview', b.month); }).then(function (o) {
+    var d = o.balances && o.balances.dime;
+    if (!d) throw new Error('เงินบาทและเงินดอลลาร์ใน Dime เริ่มนับแยกกันตั้งแต่ ม.ค. 2570');
+    openSheet({
+      title: 'ปรับเงินสดในพอร์ต', sub: 'เลือกเงินสดที่จะปรับให้ตรงกับแอป Dime',
+      body: ['THB', 'USD'].map(function (c) {
+        var unset = d.need.indexOf(c) >= 0;
+        return '<button class="cashpick" type="button" data-cur="' + c + '"><span class="ic acc"><svg class="i"><use href="#i-coins"/></svg></span><span class="t">' + curName(c) + 'ใน Dime<small class="num">' +
+          (unset ? 'ยังไม่ได้ตั้งยอด' : 'ตอนนี้ ' + pocketMoney(c, c === 'USD' ? d.usd : d.thb, 1)) + '</small></span><svg class="i"><use href="#i-right"/></svg></button>';
+      }).join('')
+    });
+    $$('#shBody [data-cur]').forEach(function (b) { b.onclick = function () { openPocketAdjust(b.dataset.cur, o); }; });
+  }).then(null, fail);
 }
 
 /* ───────── Dividend ───────── */
@@ -1355,7 +1709,7 @@ function renderDivList(h) {
   var items = [];
   rows.forEach(function (r) { r.terms.forEach(function (t) { items.push({ cat: r.category, label: r.category === S.boot.divUS ? 'US ETF' : 'หุ้นไทย', t: t }); }); });
   var tot = items.reduce(function (a, n) { return a + n.t.value; }, 0);
-  setHero('div', 'ปันผล ' + TH_MF[S.month - 1] + ' รวม', baht(tot, 1), items.length ? items.length + ' รายการ' : 'ยังไม่มี');
+  if (onDivTab()) setHero('inv', 'ปันผล ' + TH_MF[S.month - 1] + ' รวม', baht(tot, 1), items.length ? items.length + ' รายการ' : 'ยังไม่มี');
   $('#divList').innerHTML = items.length ? items.reverse().map(function (n) {
     return '<button class="ent" data-ecat="' + esc(n.cat) + '" data-eidx="' + n.t.index + '"><span class="ic inc" style="flex:none"><svg class="i"><use href="#i-coins"/></svg></span>' +
       '<span class="tx">' + esc(n.t.note || n.label) + '<br><small>' + n.label + (n.t.date ? ' · ' + esc(n.t.date) + (n.t.time ? ' ' + esc(n.t.time) : '') : '') + (n.t.account ? ' · ' + esc(n.t.account) : '') + '</small></span>' +
@@ -1537,7 +1891,7 @@ function openEdit(cat, idx) {
       '<label class="lbl" for="ecat">หมวดหมู่</label><select id="ecat" class="field"' + (isDiv ? ' disabled' : '') + '>' + opts + '</select>' +
       '<span class="lbl" id="eaccLbl">บัญชี</span><div class="chips" id="eaccChips"></div>' +
       '<label class="lbl" for="enote">โน้ต</label><input id="enote" class="field" maxlength="80" value="' + esc(noteVal) + '">' +
-      '<div class="delrow"><button class="ghost danger" id="eDel"><svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-undo"/></svg> ลบรายการนี้</button></div>',
+      delRow('eDel'),
     okText: '<svg class="i"><use href="#i-check"/></svg>บันทึกการแก้ไข',
     onOk: function () {
       var p = { month: S.month, category: cat, index: idx, term: t.term, action: 'update', amount: parseAmt($('#eamt').value), account: S.acc.edit, note: $('#enote').value, newCategory: $('#ecat').value };
@@ -1556,19 +1910,16 @@ function openEdit(cat, idx) {
   }
   renderEditAcc();
   $('#ecat').onchange = function () { var c = catOf(this.value); if (c && c.account && !S.acc.edit) S.acc.edit = c.account; renderEditAcc(); };
-  var del = $('#eDel'), armed = false;
-  del.onclick = function () {
-    if (!armed) { armed = true; del.classList.add('arm'); del.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ'; setTimeout(function () { if (armed) { armed = false; del.classList.remove('arm'); del.textContent = 'ลบรายการนี้'; } }, 4000); return; }
-    del.disabled = true; del.innerHTML = '<span class="spin"></span>';
-    api('editEntry', { month: S.month, category: cat, index: idx, term: t.term, action: 'delete' }).then(function (r) {
-      dirty(); closeSheet();
+  delButton($('#eDel'), function () {
+    return api('editEntry', { month: S.month, category: cat, index: idx, term: t.term, action: 'delete' }).then(function (r) {
+      dirty();
       toast('ลบแล้ว −' + nf2.format(r.value) + ' จาก ' + short(cat));
       reloadAfterEdit();
-    }, function (e) { del.disabled = false; armed = false; del.classList.remove('arm'); del.textContent = 'ลบรายการนี้'; fail(e); });
-  };
+    });
+  });
 }
 function reloadAfterEdit() {
-  return loadHistory().then(function (d) { if (S.view === 'history') renderHistory(d); if (S.view === 'dividend') renderDivList(d); });
+  return loadHistory().then(function (d) { if (S.view === 'history') renderHistory(d); if (onDivTab()) renderDivList(d); });
 }
 
 /* ───────── กราฟ (v1.3) ─────────
@@ -1857,6 +2208,13 @@ function chInvest(D) {
 document.addEventListener('click', function (e) {
   var t = e.target.closest('button'); if (!t) return;
   if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.itab) return setInvTab(t.dataset.itab);
+  if (t.dataset.trade !== undefined) {   // ว่าง = รายการใหม่ · มีรหัส = แก้รายการนั้น
+    var tr = t.dataset.trade ? findTrade(t.dataset.trade) : null;
+    return !t.dataset.trade || tr ? openTrade(tr) : undefined;
+  }
+  if (t.dataset.cashpick) return openCashPick();
+  if (t.dataset.iport) { S.iport = t.dataset.iport; return drawInvest(); }
   if (t.dataset.chmode) { CH.mode = t.dataset.chmode; return renderCharts(); }
   if (t.dataset.chg !== undefined) { CH.open[t.dataset.chg] = !CH.open[t.dataset.chg]; return chDonut(S.charts); }
   if (t.dataset.acc !== undefined) {
@@ -1890,7 +2248,7 @@ document.addEventListener('click', function (e) {
     var c = catOf(S.cat); if (c && validAcc(c.account, addKind())) { S.acc.add = c.account; accChips('#accChips', addKind(), S.acc.add, 'add'); }
     return validateAdd();
   }
-  if (t.dataset.mkt) { S.mkt = t.dataset.mkt; $$('#v-dividend .seg button').forEach(function (b) { b.classList.toggle('on', b === t); }); return renderTickers(); }
+  if (t.dataset.mkt) { S.mkt = t.dataset.mkt; $$('#itab-div .seg button').forEach(function (b) { b.classList.toggle('on', b === t); }); return renderTickers(); }
   if (t.dataset.q !== undefined) {
     var inp = t.parentNode.dataset.for === 'amt' ? $('#amt') : $('#damt');
     inp.value = t.dataset.q === '0' ? '' : String(parseAmt(inp.value) + Number(t.dataset.q)); validateAdd(); return;
@@ -1925,13 +2283,59 @@ var MOCK_YEAR = (function () {   // พรีวิว: ใส่ ?year=grace / 
   return { file: 2026, fileBE: 2569, now: 2026, nowBE: 2569, state: msg ? st : 'ok', msg: msg };
 })();
 var MOCK = {
-  call: function (name, args) { var self = this; return new Promise(function (res, rej) { setTimeout(function () { try { res(self[name].apply(self, args)); } catch (e) { rej(e); } }, 250); }); },
-  // กระเป๋า Dime ตัวอย่าง: ใส่ ?dime=unset ต่อท้ายลิงก์เพื่อดูตอนยังไม่ได้ตั้งยอด · ?dime=neg ตอนติดลบ
-  dime: /dime=unset/.test(location.search) ? { ready: false, need: ['THB', 'USD'], thb: 0, usd: 0, fx: 33.84, usdThb: 0, totalThb: 0 }
-    : /dime=neg/.test(location.search) ? { ready: true, need: [], thb: -5200, usd: 120.5, fx: 33.84, usdThb: 4077.72, totalThb: -1122.28 }
-    : { ready: true, need: [], thb: 52340, usd: 120.5, fx: 33.84, usdThb: 4077.72, totalThb: 56417.72 },
+  call: function (name, args) {
+    var self = this;
+    return import('./core.js').then(function (C) {   // พอร์ต ซื้อขาย และกระเป๋า Dime ของตัวอย่างคิดด้วย core.js ตัวจริง
+      if (!self.core) { self.core = C; self.setup(); }
+      return new Promise(function (res, rej) { setTimeout(function () { try { res(self[name].apply(self, args)); } catch (e) { rej(e); } }, 250); });
+    });
+  },
+  /* พอร์ตตัวอย่าง (ชื่อและตัวเลขแต่งขึ้น): st = ข้อมูลรูปแบบเดียวกับ state ของ core.js · กระเป๋าเริ่มนับปี 2570 จึงคิดเป็นปีนั้น แล้วแสดงเป็นปีของข้อมูลตัวอย่าง
+   * ต่อท้ายลิงก์: ?dime=unset ยังไม่ได้ตั้งยอด · ?dime=neg ติดลบ · ?book=2570 ไฟล์ชีตเป็นคนละปีกับที่เปิดดู · ?port=none ยังไม่มีข้อมูล · ?fund=none งบดุลไม่มี Jitta · ?fund=bad สัดส่วนไม่ครบ 100% */
+  st: null, seq: 0,
+  run: function (plan, p, nowMs) {
+    var self = this, r = this.core[plan](this.st, p, { nowMs: nowMs || Date.now(), newId: function () { return 'm' + (++self.seq); } });
+    this.st = this.core.applyWrites(this.st, r.writes);
+    return r.result;
+  },
+  setPocket: function (cur, amount, note) { return this.run('planAdjustBalance', { account: 'Dime', cur: cur, amount: amount, month: 12, note: note }, Date.UTC(2027, 11, 1)); },
+  dime: function () { return this.core.balances(this.st, 12).dime; },
+  setup: function () {
+    var self = this, none = /port=none/.test(location.search), now = new Date();
+    var day = function (back, d) {   // วันที่ d ของเดือนนี้ (ไม่เกินวันนี้) หรือย้อนไป back เดือน
+      var x = new Date(now.getFullYear(), now.getMonth() - back, back ? d : Math.min(d, now.getDate()));
+      return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
+    };
+    var A = function (ticker, port, group, targetPct, currency, units0, cost0, price, value0Thb) {
+      return { id: ticker, ticker: ticker, port: port, group: group, targetPct: targetPct, currency: currency, units0: units0, cost0: cost0, price: price, value0Thb: value0Thb || 0,
+        cls: ticker === 'BOND-US' ? 'ตราสารหนี้ระยะสั้น' : { 'ETF USD': 'หุ้นสหรัฐฯ', 'หุ้นไทย': 'หุ้นไทย', 'ทองคำ': 'ทองคำ' }[group] || 'อื่น ๆ' };
+    };
+    var fund = (/fund=(none|bad)/.exec(location.search) || [])[1], mix = [['AAA', 46.35, 'หุ้นสหรัฐฯ'], ['BBB', 29.4, 'หุ้นประเทศพัฒนาแล้วนอกสหรัฐฯ'], ['CCC', 22.6, 'หุ้นกู้'], ['เงินสด', 1.65, 'เงินสด']];
+    this.st = { yearBE: 2570, entries: [], trades: [], settings: { bookYearBE: 2570, fx: 33.62, pricesAt: now.getTime() - 25 * 60000, accounts: [{ name: 'Dime' }],
+        fundMix: fund === 'none' ? null : { label: 'กองทุน Jitta (ตัวอย่าง)', month: 11, valueThb: 87300, mix: fund ? [] : mix.map(function (x) { return { ticker: x[0], pct: x[1], cls: x[2] }; }), sumPct: fund ? 68.95 : 100, asOf: '18 พ.ย. 2569' } },
+      assets: none ? [] : [
+        A('VT', 'Main', 'ETF USD', 40, 'USD', 40, 4640, 128.4), A('SCHD', 'Main', 'ETF USD', 20, 'USD', 86, 2150, 27.9), A('GOLD-TH', 'Main', 'ทองคำ', 5, 'THB', 500, 17000, 37),
+        A('GLOBALINDEX-A', 'Main', 'กองทุนไทย', 20, 'THB', 4678, 62500, 14.82), A('THAI-A', 'Main', 'หุ้นไทย', 15, 'THB', 1650, 56265, 33.25), A('NEWCO', 'Main', 'หุ้นไทย', 0, 'THB', 0, 0, 12.5),
+        A('CASH', 'Main', 'Other', 0, 'THB', 0, 0, 0, 48000), A('CASH-USD', 'Main', 'Other', 0, 'THB', 0, 0, 0, 0),
+        A('BOND-US', 'Emergency', 'ETF USD', 80, 'USD', 30, 2990, 100.4), A('CASH-EF', 'Emergency', 'Other', 20, 'THB', 0, 0, 0, 1290)] };
+    if (none) return;
+    this.st.entries.push({ id: 'd1', yearBE: 2570, month: 1, type: 'ปันผล', cur: 'USD', expr: '38.2*33.62', amount: 1284.28, ticker: 'BOND-US', fromAccount: '', toAccount: 'Dime', note: '', at: 1 });
+    [['buy', 'SCHD', day(1, 20), 20, 27.4, 1.35, 'THB', ''], ['buy', 'GLOBALINDEX-A', day(1, 1), 335, 14.5, 0, 'THB', 'DCA'],
+      ['buy', 'GLOBALINDEX-A', day(0, 1), 322, 14.8, 0, 'THB', 'DCA'], ['sell', 'THAI-A', day(0, 8), 200, 33.25, 12.5, 'THB', ''], ['buy', 'VT', day(0, 12), 3.2145678, 127.1, 0, 'USD', 'ใช้เงินปันผล']].forEach(function (x) {
+      var id = self.run('planAddTrade', { side: x[0], ticker: x[1], date: day(0, 1), units: x[3], price: x[4], fee: x[5], fx: 33.3, payCur: x[6], note: x[7] }).id;
+      self.st.trades.forEach(function (t) { if (t.id === id) t.date = x[2]; });   // ใส่วันที่จริงทีหลัง: เดือนก่อนอาจเก่ากว่าที่ core.js รับสำหรับไฟล์ปี 2570
+    });
+    this.st.trades.push({ id: 'im1', bookYearBE: 2570, side: 'buy', date: day(1, 14), ticker: 'VT', units: 2, price: null, fee: 0, total: 251.8, currency: 'USD', fx: 33.4, payCur: '', note: '1 USD = 33.4 THB', source: 'import', at: 2 });
+    if (/dime=unset/.test(location.search)) return;
+    this.setPocket('THB', /dime=neg/.test(location.search) ? -5200 : 52340); this.setPocket('USD', 120.5);
+  },
+  getPortfolio: function () { return Object.assign(this.core.portfolio(this.st), { fund: this.core.fundCard(this.st), overview: this.core.investOverview(this.st), yearBE: /book=2570/.test(location.search) ? 2570 : this.getBootstrap().yearBE }); },
+  getTrades: function () { return this.core.tradeHistory(this.st, Date.now()); },
+  addTrade: function (p) { return this.run('planAddTrade', p); },
+  editTrade: function (p) { return this.run('planEditTrade', p); },
+  deleteTrade: function (p) { return this.run('planDeleteTrade', p); },
   getBootstrap: function () {
-    return { yearBE: 2569, month: /grace|past/.test(MOCK_YEAR.state) ? 12 : 11, year: MOCK_YEAR, fx: 33.84, card: 'บัตรเครดิต', cardPayFrom: 'BAY ตัดบัตร', version: { v: '2.2', date: 'ตัวอย่าง' }, pockets: true, saving: ['ฝากประจำ ลูกคนที่ 1', 'ฝากประจำ ลูกคนที่ 2'],
+    return { yearBE: 2569, month: /grace|past/.test(MOCK_YEAR.state) ? 12 : 11, year: MOCK_YEAR, fx: 33.62, card: 'บัตรเครดิต', cardPayFrom: 'BAY ตัดบัตร', version: { v: '2.3', date: 'ตัวอย่าง' }, pockets: true, saving: ['ฝากประจำ ลูกคนที่ 1', 'ฝากประจำ ลูกคนที่ 2'],
       accounts: ['BAY ออนไลน์', 'BAY ตัดบัตร', 'BBL', 'Kbank', 'KTB', 'SCB', 'ธกส', 'เกียรตินาคิน', 'บัตรเครดิต', 'เงินสด', 'Dime', 'SCB บัญชีที่ 2', 'ฝากประจำ ลูกคนที่ 1', 'ฝากประจำ ลูกคนที่ 2'],   // พร้อมเพย์ ซ่อนไว้เหมือนของจริง
       divTH: 'ปันผล — ไทย (Thai Dividend)', divUS: 'ปันผล — US ETF (USD Dividend)',
       categories: [
@@ -1954,7 +2358,7 @@ var MOCK = {
       top: [{ name: 'ค่าเช่าบ้าน (Rent)', group: '🏠 ที่อยู่อาศัย', value: 12950, budget: 12950 }, { name: 'เบี้ยประกันสุขภาพ (Health Insurance)', group: '💊 สุขภาพ+เบี้ยประกัน', value: 6380, budget: 7920 }, { name: 'ของชำ/กับข้าว (Groceries)', group: '🍽️ อาหาร', value: 5800, budget: 3700 }, { name: 'เสื้อผ้า/ของใช้ส่วนตัว (Personal)', group: '💸 อื่นๆ', value: 3660, budget: 740 }, { name: 'ค่าหมอ/ยา (Medical)', group: '💊 สุขภาพ+เบี้ยประกัน', value: 2600, budget: 2220 }],
       trendIncome: inc, trendExpense: exp, netWorth: 7574820, netWorthMonth: 11, netWorthChange: 18860,
       nextInterest: this.getBootstrap().pending[0], pendingCount: 6,
-      balances: m < 12 ? { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. · เดือนนี้ใช้ยอดที่กรอกเองในชีต' } : { active: true, month: 12, startMonth: 12, dime: this.dime, list: [
+      balances: m < 11 ? { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ พ.ย. · เดือนนี้ใช้ยอดที่กรอกเองในชีต' } : { active: true, month: m, startMonth: 11, dime: this.dime(), list: [
         { account: 'BAY ออนไลน์', label: 'เงินสด ธ.กรุงศรี ออนไลน์', value: 20960, debt: false }, { account: 'BAY ตัดบัตร', label: 'เงินสด ธ.กรุงศรี (ใช้ตัดบัตรเครดิต)', value: 196180, debt: false },
         { account: 'BBL', label: 'เงินสด ธ.กรุงเทพ (ค่าส่วนกลาง+ประกันอัคคีภัย+ประกันรถ/ต่อทะเบียน)', value: 7, debt: false }, { account: 'Kbank', label: 'เงินสด ธ.กสิกร (ใช้จ่ายจิปาถะ ของที่อยากได้)', value: 59, debt: false },
         { account: 'SCB', label: 'เงินสด ธ.ไทยพาณิชย์ (รับเงินเดือน)', value: 126340, debt: false }, { account: 'เงินสด', label: 'เงินสดในมือ (แอปคำนวณจากการถอน / ใช้เงินสด)', value: 870, debt: false },
@@ -1972,7 +2376,7 @@ var MOCK = {
       { category: 'ของชำ/กับข้าว (Groceries)', type: 'รายจ่าย', terms: T([['5800', 5800], ['320', 320, '23/11', 'ตลาดนัด', 'Kbank', '08:15'], ['185', 185, '23/11', '7-Eleven', 'บัตรเครดิต', '21:40']]), total: 5980 },
       { category: 'ทานนอกบ้าน (Eating Out)', type: 'รายจ่าย', terms: T([['760', 760], ['250', 250, '24/11', 'ร้านข้าว', 'เงินสด', '12:05'], ['940', 940, '27/11', 'ร้านอาหาร', 'เงินสด', '19:30']]), total: 1200 },
       { category: 'ซ่อมบำรุง (Maintenance)', type: 'รายจ่าย', terms: T([['280', 280, '24/11', 'ล้างรถ', 'เงินสด']]), total: 280 },
-      { category: 'ปันผล — US ETF (USD Dividend)', type: 'รายรับ', terms: T([['135.02*33.84', 1690.5, '23/11', 'SCHD $135.02 @33.84', 'Kbank']]), total: 1690.5 }];
+      { category: 'ปันผล — US ETF (USD Dividend)', type: 'รายรับ', terms: T([['27.45*33.62', 922.87, '23/11', 'SCHD $27.45 @33.62', 'Kbank']]), total: 922.87 }];
   },
   getCharts: function () {   // ตัวเลขตัวอย่างสำหรับพรีวิวหน้ากราฟ
     var z = function () { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }, inc = this.getOverview(1).trendIncome, exp = this.getOverview(1).trendExpense;
@@ -1998,7 +2402,7 @@ var MOCK = {
   refreshAll: function (m) { return this.getInitial(m); },
   editEntry: function (p) { if (p.action === 'delete') return { ok: true, value: 185 }; if (!(p.amount > 0)) throw new Error('จำนวนเงินต้องเป็นตัวเลขมากกว่า 0'); return { ok: true, category: p.newCategory || p.category, value: p.amount, account: p.account }; },
   addEntry: function (p) { if (!(p.amount > 0)) throw new Error('จำนวนเงินต้องเป็นตัวเลขมากกว่า 0'); return { ok: true, newTotal: 5800 + p.amount }; },
-  addDividend: function (p) { return { ok: true, thb: p.currency === 'USD' ? p.amount * 33.84 : p.amount }; },
+  addDividend: function (p) { return { ok: true, thb: p.currency === 'USD' ? p.amount * 33.62 : p.amount }; },
   receiveInterest: function () { return { ok: true }; },
   undoLast: function () { return { ok: true, removed: '185', value: 185 }; },
   transfer: function (p) { if (!p.from || !p.to) throw new Error('เลือกบัญชี'); var toCard = p.to === 'บัตรเครดิต', c = p.to === 'เงินสด' ? p.amount : p.from === 'เงินสด' ? -p.amount : 0;
@@ -2007,9 +2411,8 @@ var MOCK = {
   setCash: function (p) { var n = Number(p.amount); if (p.amount === '' || !(n >= 0)) throw new Error('ใส่จำนวนเงินสดที่นับได้ (0 ขึ้นไป)'); return { ok: true, id: n === 870 ? null : 'a1', before: 870, balance: n, diff: n - 870 }; },
   payCard: function (p) { if (!p.from) throw new Error('เลือกบัญชี'); return { ok: true, id: 'x1', card: { spent: 6830, paid: 4440 + p.amount, outstanding: 2390 - p.amount } }; },
   undoCardPayment: function () { return { ok: true }; },
-  adjustBalance: function (p) { var n = Number(p.amount); if (p.amount === '' || isNaN(n)) throw new Error('ใส่ยอดคงเหลือจริง (ตัวเลข)'); if (p.month < 12) throw new Error('งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. — เลือกเดือนนั้นก่อน');
-    if (p.account === 'Dime') { var d = this.dime, k = p.cur === 'USD' ? 'usd' : 'thb', was = d[k]; d[k] = n; d.need = d.need.filter(function (c) { return c !== p.cur; }); d.ready = !d.need.length;
-      d.usdThb = d.usd * d.fx; d.totalThb = d.thb + d.usdThb; return { ok: true, id: 'b1', account: 'Dime', cur: p.cur, balance: n, diff: n - was }; }
+  adjustBalance: function (p) { var n = Number(p.amount); if (p.amount === '' || isNaN(n)) throw new Error('ใส่ยอดคงเหลือจริง (ตัวเลข)'); if (p.month < 11) throw new Error('งบดุลอัตโนมัติเริ่มตั้งแต่ พ.ย. — เลือกเดือนนั้นก่อน');
+    if (p.account === 'Dime') return this.setPocket(p.cur, p.amount, p.note);
     return { ok: true, id: 'b1', account: p.account, balance: n, diff: n - 20960 }; }
 };
 

@@ -15,7 +15,7 @@ export const T = {
   CARD: 'ชำระบัตรเครดิต', CARRY: 'ยกยอดบัตรเครดิต', WITHDRAW: 'ถอนเงินสด', DEPOSIT: 'ฝากเงินสด',
   TRANSFER: 'โอนระหว่างบัญชี', CASH_ADJ: 'ปรับยอดเงินสด', CASH_CARRY: 'ยกยอดเงินสด', ACC_ADJ: 'ปรับยอดบัญชี'
 };
-export const VERSION = { v: '2.2', date: '1 ม.ค. 2570', note: 'กระเป๋า Dime บาท/ดอลลาร์ · บัญชีฝากประจำของลูก · สีรายวัน' };
+export const VERSION = { v: '2.3', date: '1 ม.ค. 2570', note: 'หน้าลงทุน: พอร์ต · ซื้อขาย · ปันผล · Jitta' };
 
 /* หน้าต่างที่ล็อกอินด้วย Google ไม่ได้ (ป็อปอัปค้าง): 'inapp' = เบราว์เซอร์ในแอปแชท/WebView, 'installed' = แอปที่ติดตั้งบนหน้าจอ, '' = เบราว์เซอร์ปกติ */
 export function loginWindow(ua, standalone) {
@@ -23,6 +23,7 @@ export function loginWindow(ua, standalone) {
   return standalone ? 'installed' : '';
 }
 export const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const TZ = 7 * 3600 * 1000;
 const DAY = 86400000;
 
@@ -297,6 +298,10 @@ export function pocketMoves(st, yearBE) {
     const v = cur === 'USD' ? Number(USD_EXPR.exec(e.expr)[1]) : Number(e.amount) || 0;
     out.push({ month: e.month, at: e.at, cur: cur, amount: v ? s * v : 0, ticker: e.ticker || (known[first] ? first : ''), adj: e.type === T.ACC_ADJ });
   });
+  (st.trades || []).forEach(t => {
+    const m = t.bookYearBE === yearBE && tradeMove(t);
+    if (m) out.push({ month: tradeMonth(t), at: t.at, cur: m.cur, amount: m.amount, ticker: t.ticker, adj: false });
+  });
   return out;
 }
 
@@ -313,6 +318,21 @@ export function dimePockets(st, yearBE, month) {
   }
   const need = ['THB', 'USD'].filter(c => !set[c]);
   return { ready: !need.length, need: need, thb: round2(thb), usd: round2(usd) };
+}
+
+const isEfPort = port => /^Emergency/.test(String(port || ''));
+
+/** เงินสด Dime ของปีไฟล์ล่าสุด แบ่งตาม 3 แถวใน 📦: บาท · ดอลลาร์ Main · ดอลลาร์ Emergency
+ * ปรับยอด / ไม่รู้ ticker = Main · ฝั่งไหนติดลบ ให้อีกฝั่งรับไว้ ผลรวมต้องเท่ายอดกระเป๋าดอลลาร์ */
+export function dimeCashRows(st) {
+  const last = bookYear(st), k = dimePockets(st, last, 12), ports = {};
+  (st.assets || []).forEach(a => { ports[String(a.ticker || '').trim()] = a.port; });
+  let ef = 0;
+  for (let y = DIME_START.yearBE; y <= last; y++) {
+    pocketMoves(st, y).forEach(m => { if (m.cur === 'USD' && !m.adj && isEfPort(ports[m.ticker])) ef += m.amount; });
+  }
+  const usdEf = round2(Math.min(Math.max(ef, 0), Math.max(k.usd, 0)));
+  return { ready: k.ready, thb: k.thb, usdMain: round2(k.usd - usdEf), usdEf: usdEf };
 }
 
 /** อัตราแลกเปลี่ยนของเดือน: เดือนที่ตัวซิงก์บันทึกไว้ใช้อัตรานั้น ไม่งั้นใช้อัตราล่าสุด */
@@ -382,6 +402,10 @@ export function accountSummary(st, month, nowMs) {
     if (e.fromAccount === DIME && dollars) usd.out += dollars; else if (e.fromAccount) acc(e.fromAccount).out += amt;
     if (e.toAccount === DIME && dollars) usd.in += dollars; else if (e.toAccount) acc(e.toAccount).in += amt;
     if (isTransferType(e.type)) payments.push({ id: e.id, type: e.type, amount: amt, from: e.fromAccount, to: e.toAccount, note: e.note || '', date: e.at ? thDate(e.at) : '' });
+  });
+  if (inDimeEra(st.yearBE)) (st.trades || []).forEach(t => {   // ซื้อขายของปีที่ดู ลงบรรทัดของกระเป๋าที่ขยับ ในสกุลของกระเป๋านั้น
+    const m = t.bookYearBE === st.yearBE && tradeMonth(t) === month && tradeMove(t);
+    if (m) (m.cur === 'USD' ? usd : acc(DIME))[m.amount < 0 ? 'out' : 'in'] += Math.abs(m.amount);
   });
   const list = order.map(n => { const a = by[n]; return { name: n, in: round2(a.in), out: round2(a.out), net: round2(a.in - a.out) }; });
   list.sort((a, b) => (b.in + b.out) - (a.in + a.out));
@@ -555,6 +579,20 @@ export function applyWrites(st, writes) {
   return out;
 }
 
+/** ปีของ entries ที่ชุดการเขียนนี้แตะ เรียงน้อยไปมาก (st = state ก่อนเขียน) · ใช้เพิ่มตัวนับ y<ปี> ใน meta/lastChange · ซื้อขายไม่นับปี */
+export function changeYears(st, writes) {
+  const ys = {};
+  writes.filter(w => w.col === 'entries').forEach(w => {
+    ys[(w.op === 'set' ? w.data : (st.entries || []).find(e => e.id === w.id) || st).yearBE] = 1;
+  });
+  return Object.keys(ys).map(Number).sort((a, b) => a - b);
+}
+
+/** รายการปีเก่าเอาจากไหน: ในเครื่องเมื่อเคยโหลดครบ (จำนวนตรงกับที่จดไว้) และไม่เกิน 30 วัน · saved = { count, mark, at } | null */
+export function prevYearSource(saved, cachedCount, nowMs) {
+  return saved && cachedCount === saved.count && nowMs - saved.at < 30 * DAY ? 'cache' : 'server';
+}
+
 function monthArg(m) {
   const n = Number(m);
   if (!(n >= 1 && n <= 12 && Math.floor(n) === n)) throw new Error('เดือนไม่ถูกต้อง');
@@ -594,7 +632,7 @@ function setEntry(st, ctx, o) {
 
 export function planAddEntry(st, p, ctx) {
   const month = monthArg(p && p.month), amount = validateAmount(p && p.amount);
-  if (isDivCat(p.category)) throw new Error('ปันผลให้บันทึกที่หน้า "ปันผล"');
+  if (isDivCat(p.category)) throw new Error('ปันผลให้บันทึกที่หน้า ลงทุน → ปันผล');
   guardWrite(st, month, ctx.nowMs);
   const account = checkAccount(st, p.account, true), cat = findCat(st, p.category), isInc = cat.type === T.INC;
   if (isInc && account === CARD) throw new Error('รายรับเข้าบัตรเครดิตไม่ได้ — เลือกบัญชีธนาคาร');
@@ -777,7 +815,7 @@ export function planEditEntry(st, p, ctx) {
     return { writes: writes, result: { ok: true, action: 'delete', removed: oldTerm, value: oldValue, newTotal: catTotal(applyWrites(st, writes), c.cat.key, month) } };
   }
   const newCat = findCat(st, p.newCategory || p.category, 'ไม่พบหมวด "' + (p.newCategory || p.category) + '"');
-  if (newCat.name !== c.cat.name && (isDivCat(newCat.name) || isDivCat(c.cat.name))) throw new Error('ย้ายเข้า/ออกหมวดปันผลไม่ได้ — ลบแล้วบันทึกใหม่ที่หน้า "ปันผล"');
+  if (newCat.name !== c.cat.name && (isDivCat(newCat.name) || isDivCat(c.cat.name))) throw new Error('ย้ายเข้า/ออกหมวดปันผลไม่ได้ — ลบแล้วบันทึกใหม่ที่หน้า ลงทุน → ปันผล');
   const amount = validateAmount(p.amount), account = checkAccount(st, p.account, true), isInc = newCat.type === T.INC;
   if (isInc && account === CARD) throw new Error('รายรับเข้าบัตรเครดิตไม่ได้ — เลือกบัญชีธนาคาร');
   const usd = oldTerm.match(/^([0-9.]+)\*([0-9.]+)$/);
@@ -790,4 +828,242 @@ export function planEditEntry(st, p, ctx) {
   const writes = [{ op: 'update', col: 'entries', id: e.id, data: data }];
   return { writes: writes, result: { ok: true, action: 'update', category: newCat.name, term: newTerm, value: newValue, account: account,
     newTotal: catTotal(applyWrites(st, writes), newCat.key, month) } };
+}
+
+/* ───────── ซื้อขาย (trades) — รายการเดียวต่อครั้ง กระเป๋า Dime คิดจากรายการนี้ตรง ๆ ไม่มีรายการเงินสดคู่ ───────── */
+
+export function bookYear(st) { return Number(st.settings && st.settings.bookYearBE) || st.yearBE; }   // ปีของไฟล์ชีตที่ซิงก์ล่าสุด
+export function isCashTicker(t) { return /^CASH/.test(t); }
+const roundUnits = n => Math.round(n * 1e8) / 1e8;   // กันเศษทศนิยมจากการบวกหน่วย
+
+export function heldUnits(st, ticker) {
+  const y = bookYear(st), a = (st.assets || []).find(x => x.ticker === ticker);
+  return roundUnits((st.trades || []).reduce((s, t) => s + (t.bookYearBE === y && t.ticker === ticker ? Number(t.units) || 0 : 0), Number(a && a.units0) || 0));
+}
+
+/** เดือนของรายการในปีไฟล์ · วันที่ก่อนปีนั้นนับเป็น ม.ค. หลังปีนั้นนับเป็น ธ.ค. */
+export function tradeMonth(t) {
+  const y = Number(String(t.date).slice(0, 4)), book = t.bookYearBE - 543;
+  return y < book ? 1 : y > book ? 12 : Number(String(t.date).slice(5, 7));
+}
+
+/** เงินที่รายการนี้ขยับในกระเป๋า · payCur '' (นำเข้าจากชีต) = ไม่กระทบกระเป๋า */
+export function tradeMove(t) {
+  if (!t.payCur) return null;
+  return { cur: t.payCur, amount: -(t.payCur === t.currency ? t.total : round2(t.total * t.fx)) };
+}
+
+const numArg = x => { const s = String(x == null ? '' : x).replace(/,/g, '').trim(); return s === '' ? NaN : Number(s); };
+
+/** วันที่ของรายการ: ตั้งแต่ 1 ธ.ค. ของปีก่อนปีไฟล์ (ยกมาต้นปี) ถึงวันนี้ตามเวลาไทย */
+function checkTradeDate(date, bookYearBE, nowMs) {
+  const n = bkk(nowMs);
+  if (date > n.y + '-' + pad2(n.m) + '-' + pad2(n.d)) throw new Error('วันที่ยังมาไม่ถึง');
+  if (date < (bookYearBE - 544) + '-12-01') throw new Error('วันที่เก่ากว่าไฟล์ปี ' + bookYearBE);
+}
+
+/** ตรวจค่าที่กรอก แล้วประกอบเอกสาร trade · base = ส่วนที่แก้ไม่ได้ (bookYearBE side ticker currency source at payCur ของรายการนำเข้า) */
+function tradeDoc(base, p, nowMs) {
+  const date = String(p.date || ''), ms = dateMs(date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(ms) || bkk(ms).d !== Number(date.slice(8))) throw new Error('วันที่ไม่ถูกต้อง');
+  if (date !== base.date) checkTradeDate(date, base.bookYearBE, nowMs);   // แก้รายการโดยไม่เปลี่ยนวันที่ = ไม่ตรวจ (รายการนำเข้าอาจเก่ากว่า)
+  const units = numArg(p.units), price = numArg(p.price), fee = numArg(p.fee || 0), usd = base.currency === 'USD';
+  if (!(units > 0)) throw new Error('จำนวนหน่วยต้องเป็นตัวเลขมากกว่า 0');
+  if (!(price > 0)) throw new Error('ราคาต่อหน่วยต้องเป็นตัวเลขมากกว่า 0');
+  if (!(fee >= 0)) throw new Error('ค่าธรรมเนียมต้องเป็นตัวเลข 0 ขึ้นไป');
+  const fx = usd ? numArg(p.fx) : null;
+  if (usd && !(fx > 0)) throw new Error('ไม่พบอัตราแลกเปลี่ยน');
+  const imported = base.source === 'import' && base.payCur === '', payCur = imported ? '' : usd ? p.payCur : 'THB';
+  if (!imported && payCur !== 'USD' && payCur !== 'THB') throw new Error('เลือกว่าใช้เงินบาทหรือดอลลาร์ใน Dime');
+  const sign = base.side === 'sell' ? -1 : 1;
+  if (sign < 0 && !(round2(units * price - fee) > 0)) throw new Error('ค่าธรรมเนียมต้องน้อยกว่ายอดขาย');
+  return { bookYearBE: base.bookYearBE, side: base.side, date: date, ticker: base.ticker, units: sign * units, price: price, fee: fee,
+    total: sign * round2(units * price + sign * fee), currency: base.currency, fx: fx, payCur: payCur, note: clean(p.note), source: base.source, at: base.at };
+}
+
+/** ขายได้ไม่เกินหน่วยที่ถือ (st = state ที่ยังไม่รวมรายการนี้) */
+function checkHeld(st, d) {
+  const held = heldUnits(st, d.ticker);
+  if (d.side === 'sell' && roundUnits(held + d.units) < 0) throw new Error('ขายเกินจำนวนที่ถืออยู่ (มี ' + held + ' หน่วย)');
+}
+
+/** แก้/ลบรายการซื้อ ต้องไม่ทำให้หน่วยติดลบกว่าเดิม (ข้อมูลที่ติดลบอยู่แล้วยังแก้ให้ดีขึ้นได้) */
+function checkUsed(st, st2, ticker) {
+  const after = heldUnits(st2, ticker);
+  if (after < 0 && after < heldUnits(st, ticker)) throw new Error('ทำไม่ได้ เพราะมีรายการขายที่ใช้หน่วยนี้ไปแล้ว — แก้หรือลบรายการขายก่อน');
+}
+
+function tradeResult(st2, id, d) {
+  let pocket = null;
+  if (d.payCur) {
+    const k = dimePockets(st2, bookYear(st2), 12), left = d.payCur === 'USD' ? k.usd : k.thb;
+    if (k.ready) pocket = { cur: d.payCur, left: left, low: left < 0 };
+  }
+  return { ok: true, id: id, total: d.total, thb: round2(Math.abs(d.total) * (d.currency === 'USD' ? d.fx : 1)), payCur: d.payCur, pocket: pocket };
+}
+
+export function planAddTrade(st, p, ctx) {
+  if (p.side !== 'buy' && p.side !== 'sell') throw new Error('เลือกซื้อหรือขาย');
+  const a = (st.assets || []).find(x => x.ticker === p.ticker);
+  if (!a || isCashTicker(a.ticker)) throw new Error('เลือกหุ้นหรือกองทุนจากพอร์ต');
+  const d = tradeDoc({ bookYearBE: bookYear(st), side: p.side, ticker: a.ticker, currency: String(a.currency || '').trim().toUpperCase() || 'USD',
+    source: 'app', at: entryTime(p.at, ctx.nowMs) }, p, ctx.nowMs);
+  checkHeld(st, d);
+  const id = ctx.newId(), writes = [{ op: 'set', col: 'trades', id: id, data: d }];
+  return { writes: writes, result: tradeResult(applyWrites(st, writes), id, d) };
+}
+
+function findTrade(st, id) {
+  const t = (st.trades || []).find(x => x.id === id);
+  if (!t) throw new Error('ไม่พบรายการนี้แล้ว');
+  if (t.bookYearBE !== bookYear(st)) throw new Error('รายการนี้อยู่ในไฟล์ปีก่อน แก้หรือลบไม่ได้แล้ว');
+  return t;
+}
+
+export function planEditTrade(st, p, ctx) {
+  const old = findTrade(st, p.id), d = tradeDoc(old, p, ctx.nowMs);
+  checkHeld(applyWrites(st, [{ op: 'delete', col: 'trades', id: old.id }]), d);
+  const writes = [{ op: 'update', col: 'trades', id: old.id, data: d }], st2 = applyWrites(st, writes);
+  checkUsed(st, st2, d.ticker);
+  return { writes: writes, result: tradeResult(st2, old.id, d) };
+}
+
+export function planDeleteTrade(st, p, ctx) {
+  const t = findTrade(st, p.id), writes = [{ op: 'delete', col: 'trades', id: t.id }];
+  checkUsed(st, applyWrites(st, writes), t.ticker);
+  return { writes: writes, result: { ok: true, id: t.id } };
+}
+
+/* ───────── พอร์ตและสรุปรายการซื้อขาย (ปีของไฟล์ล่าสุดเสมอ ไม่ตามปีที่เปิดดู) ───────── */
+
+const sumBy = (list, f) => list.reduce((s, x) => s + f(x), 0);
+const bookTrades = st => { const y = bookYear(st); return (st.trades || []).filter(t => t.bookYearBE === y); };
+const byTradeDate = (a, b) => String(a.date).localeCompare(String(b.date)) || byTime(a, b);
+const tradeRate = t => t.currency === 'USD' ? Number(t.fx) || 0 : 1;   // แปลงยอดของรายการเป็นบาท
+
+/** ชีตมีมูลค่ายกมาแต่ไม่มีหน่วย */
+const noUnitValue = a => !!a && !Number(a.units0) && !!Number(a.value0Thb);
+
+/** ไล่รายการของตัวหนึ่งตามวันที่ด้วยต้นทุนเฉลี่ย → หน่วย/ต้นทุนคงเหลือ (สกุลเดิม) และกำไรขายแล้วเป็นบาท รวมและรายรายการ */
+function avgWalk(asset, trades) {
+  // noUnitValue: ต้นทุนยกมาคิดแยกใน portfolioRow ไม่ปนกับหน่วยที่ซื้อเพิ่ม
+  let units = Number(asset && asset.units0) || 0, cost = noUnitValue(asset) ? 0 : Number(asset && asset.cost0) || 0, realized = 0;
+  const byId = {};
+  trades.slice().sort(byTradeDate).forEach(t => {
+    const u = Number(t.units) || 0, total = Number(t.total) || 0;
+    if (u >= 0) cost += total;
+    else {
+      const used = (units > 0 ? cost / units : 0) * -u, gain = (-total - used) * tradeRate(t);
+      byId[t.id] = round2(gain);
+      realized += gain;
+      cost -= used;
+    }
+    units = roundUnits(units + u);
+  });
+  return { units: units, cost: units ? cost : 0, realized: round2(realized), byId: byId };
+}
+
+/** แถวของพอร์ต 1 ตัว · sheet = ตัวเลขแบบคอลัมน์ P Q S ของ 📦 · ที่เหลือ = ชุดแสดงในแอป (ต้นทุนเฉลี่ย) */
+function portfolioRow(asset, trades, fx) {
+  const ticker = String(asset.ticker || '').trim(), currency = String(asset.currency || '').trim().toUpperCase() || 'USD';
+  const rate = currency === 'USD' ? fx : 1, units0 = Number(asset.units0) || 0, price = Number(asset.manualPrice) || Number(asset.price) || 0;
+  const units = roundUnits(units0 + sumBy(trades, t => Number(t.units) || 0)), total = sumBy(trades, t => Number(t.total) || 0);
+  const mode = isCashTicker(ticker) ? 'CASH' : units0 > 0 && price > 0 ? 'LIVE' : 'MANUAL';
+  const valueThb = round2(mode === 'LIVE' ? units * price * rate : (Number(asset.value0Thb) || 0) + total * rate);
+  const row = { ticker: ticker, port: isEfPort(asset.port) ? 'Emergency' : 'Main', group: asset.group || '', currency: currency, mode: mode,
+    units: 0, avgCost: 0, price: 0, valueThb: valueThb, costThb: valueThb, unrealThb: 0, unrealPct: 0, realizedThb: 0, targetPct: Number(asset.targetPct) || 0, usd: null,
+    sheet: { units: units, cost: round2((Number(asset.cost0) || 0) + total), valueThb: valueThb } };
+  if (mode === 'CASH') return row;
+  const w = avgWalk(asset, trades), value0 = Number(asset.value0Thb) || 0, left = w.cost * rate;
+  // ชีตมีมูลค่าแต่ไม่มีหน่วย: ต้นทุนยกมา = ต้นทุนในชีต · ไม่มีต้นทุนด้วย = ไม่รู้กำไร ถือว่าเท่ามูลค่ายกมา · avgCost คิดเฉพาะหน่วยที่ซื้อเพิ่ม
+  const costThb = round2((noUnitValue(asset) ? Number(asset.cost0) * rate || value0 : 0) + left);
+  // ไม่มีหน่วยยกมา: สูตรชีตจะติดลบหลังขาย จึงแสดงมูลค่า = มูลค่ายกมา + ต้นทุนส่วนที่ซื้อเพิ่มและยังเหลือ (sheet คงสูตรเดิม)
+  const shown = mode === 'MANUAL' && !units0 ? round2(value0 + left) : valueThb, unreal = round2(shown - costThb);
+  return Object.assign(row, { units: w.units, avgCost: w.units ? w.cost / w.units : 0, price: price, valueThb: shown, costThb: costThb, unrealThb: unreal,
+    unrealPct: costThb > 0 ? unreal / costThb : 0, realizedThb: w.realized,
+    atCost: mode === 'MANUAL' && !units0 && !value0 && w.units > 0 });   // ซื้อครั้งแรกปีนี้: มูลค่า = เงินที่ซื้อ ไม่ใช่ราคาตลาด จึงยังไม่รู้กำไร
+}
+
+/** ใส่ยอดกระเป๋า Dime ลง 3 แถวเงินสด · ยังไม่พร้อม = คงยอดจากชีต · ไม่มีแถวดอลลาร์ = รวมไว้ใน CASH เงินไม่หาย
+ * ไม่มีอัตราแลกเปลี่ยน = แถวดอลลาร์คงยอดจากชีต (ไม่ให้กลายเป็น 0) */
+function fillCashRows(st, rows, fx) {
+  const c = dimeCashRows(st);
+  if (!c.ready) return;
+  const find = t => rows.find(r => r.ticker === t), set = (r, v) => { r.valueThb = r.costThb = r.sheet.valueThb = round2(v); };
+  let thb = c.thb;
+  if (fx > 0) [['CASH-USD', c.usdMain], ['CASH-EF', c.usdEf]].forEach(x => {
+    const r = find(x[0]), v = round2(x[1] * fx);
+    if (r) { set(r, v); r.usd = x[1]; } else thb += v;
+  });
+  const cash = find('CASH');
+  if (cash) set(cash, thb);
+}
+
+/** ยอดรวมของพอร์ต · สัดส่วนกลุ่มรวมเงินสด · เงินที่ลงและกำไรยังไม่ขายไม่รวมเงินสด · เป้า % แสดงเฉพาะรายพอร์ต */
+function portSum(rows, withTarget) {
+  const value = round2(sumBy(rows, r => r.valueThb)), held = rows.filter(r => r.mode !== 'CASH'), groups = [];
+  rows.forEach(r => {
+    let g = groups.find(x => x.group === r.group);
+    if (!g) groups.push(g = { group: r.group, valueThb: 0, actualPct: 0, targetPct: withTarget ? 0 : null });
+    g.valueThb = round2(g.valueThb + r.valueThb);
+    if (withTarget) g.targetPct = round2(g.targetPct + r.targetPct);
+  });
+  groups.forEach(g => { g.actualPct = value ? g.valueThb / value : 0; });
+  return { valueThb: value, investedThb: round2(sumBy(held, r => r.costThb)), unrealThb: round2(sumBy(held, r => r.unrealThb)),
+    realizedThb: round2(sumBy(rows, r => r.realizedThb)), groups: groups };
+}
+
+export function portfolio(st) {
+  const s = st.settings || {}, fx = Number(s.fx) || 0, trades = bookTrades(st);
+  const rows = (st.assets || []).filter(a => { const t = String(a.ticker || '').trim(); return t && !/^ticker$/i.test(t); })
+    .map(a => portfolioRow(a, trades.filter(t => t.ticker === String(a.ticker).trim()), fx));
+  fillCashRows(st, rows, fx);
+  const of = port => portSum(rows.filter(r => r.port === port), true);
+  return { yearBE: bookYear(st), fx: fx, pricesAt: s.pricesAt || null, dime: dimePockets(st, bookYear(st), 12), rows: rows,   // dime.need = กระเป๋าที่ยังไม่ได้ตั้งยอด
+    ports: { Main: of('Main'), Emergency: of('Emergency'), all: portSum(rows, false) } };
+}
+
+const CLS_CASH = 'เงินสด', CLS_OTHER = 'อื่น ๆ';
+
+/** กองทุน Jitta จาก settings.fundMix (ตัวซิงก์อ่านจากงบดุล) · null = ไม่มีข้อมูล ซ่อนการ์ด · mixOk = false = สัดส่วนในชีตใช้ไม่ได้ มีแค่ยอดรวม
+ * หารด้วย sumPct (99–101) เพื่อให้เงินรายตัวรวมกันเท่ายอดรวม · ตัวที่อ่านไม่ได้ถูกตัดออก ถ้าที่เหลือรวมไม่ตรง sumPct ถือว่าใช้ไม่ได้ทั้งชุด (เงินไม่หาย) */
+export function fundCard(st) {
+  const f = (st.settings || {}).fundMix, value = f && f.valueThb;
+  if (!Number.isFinite(value)) return null;
+  const sum = Number(f.sumPct) || 0, mix = (Array.isArray(f.mix) ? f.mix : []).filter(x => x && Number.isFinite(x.pct) && x.pct > 0);
+  const items = Math.abs(sumBy(mix, x => x.pct) - sum) < 0.01 ? mix.map(x => ({ ticker: x.ticker, pct: x.pct, cls: x.cls || CLS_OTHER, valueThb: round2(value * x.pct / sum) })) : [];
+  return { label: f.label || '', month: f.month, valueThb: value, asOf: f.asOf || '', sumPct: sum, mixOk: items.length > 0, items: items };
+}
+
+/** เงินลงทุนทุกพอร์ต (Dime + Jitta) แยกตามประเภทสินทรัพย์ มากไปน้อย · ไม่แตะยอดของ portfolio() */
+export function investOverview(st) {
+  const p = portfolio(st), f = fundCard(st), dime = p.ports.all.valueThb, fund = f ? f.valueThb : 0, total = round2(dime + fund), cls = {}, sums = {};
+  const add = (c, v) => { sums[c] = (sums[c] || 0) + v; };
+  (st.assets || []).forEach(a => { cls[String(a.ticker || '').trim()] = a.cls; });
+  p.rows.forEach(r => add(isCashTicker(r.ticker) ? CLS_CASH : cls[r.ticker] || CLS_OTHER, r.valueThb));
+  if (f && f.mixOk) f.items.forEach(x => add(x.cls, x.valueThb));
+  else if (f) add(CLS_OTHER, fund);
+  const classes = Object.keys(sums).map(c => ({ cls: c, valueThb: round2(sums[c]), pct: total ? sums[c] / total : 0 })).sort((a, b) => b.valueThb - a.valueThb);
+  return { totalThb: total, dimeThb: dime, fundThb: fund, classes: classes };
+}
+
+export function tradeHistory(st, nowMs) {
+  const trades = bookTrades(st), now = bkk(nowMs), nowKey = now.y + '-' + pad2(now.m), gains = {}, months = [];
+  trades.map(t => t.ticker).filter((t, i, a) => a.indexOf(t) === i).forEach(ticker => {
+    Object.assign(gains, avgWalk((st.assets || []).find(a => a.ticker === ticker), trades.filter(t => t.ticker === ticker)).byId);
+  });
+  const sum = { buyThb: 0, sellThb: 0, feeThb: 0, count: 0 };
+  trades.slice().sort(byTradeDate).reverse().forEach(t => {
+    const key = String(t.date).slice(0, 7), thb = round2(Math.abs(t.total) * tradeRate(t));
+    let m = months[months.length - 1];
+    if (!m || m.key !== key) months.push(m = { key: key, label: TH_MONTHS_FULL[Number(key.slice(5)) - 1] + ' ' + (Number(key.slice(0, 4)) + 543), items: [] });
+    m.items.push({ id: t.id, side: t.side, ticker: t.ticker, date: t.date, units: t.units, price: t.price, fee: t.fee, total: t.total, currency: t.currency, fx: t.fx,
+      thb: thb, payCur: t.payCur, note: t.note, source: t.source, realizedThb: t.id in gains ? gains[t.id] : null });
+    if (key !== nowKey) return;
+    const k = t.side === 'sell' ? 'sellThb' : 'buyThb';
+    sum[k] = round2(sum[k] + thb);
+    sum.feeThb = round2(sum.feeThb + (Number(t.fee) || 0) * tradeRate(t));
+    sum.count++;
+  });
+  return { thisMonth: sum, months: months };
 }
