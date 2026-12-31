@@ -108,6 +108,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .todayhd span{font-size:12.5px;color:var(--faint)}
 .todayhd .r{text-align:right;flex:none}
 .todayhd .r b{display:block;font-size:18px;font-weight:600;line-height:1.35}
+.todayhd .r small{display:block;font-size:12px;font-weight:600;color:var(--inc)}
+.todayhd .r .day-up,.hdh .dt.day-up{color:var(--inc)} .todayhd .r .day-down,.hdh .dt.day-down{color:var(--bad)}
+.daykey{font-size:12px;color:var(--faint);padding:2px 10px 12px;line-height:1.6}
+.daykey b{font-weight:600}
 .grid{display:grid;gap:14px}
 .kpis{grid-template-columns:repeat(2,1fr)}
 @media (min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1.35fr 1fr}}
@@ -174,6 +178,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .li .io{font-size:12px;color:var(--faint);display:block}
 .li .ghost.sm{min-height:34px;padding:6px 12px;font-size:12.5px;flex:none}
 .li .v.debt{color:var(--exp)}
+.li .v small{display:block;font-weight:500;font-size:11.5px;color:var(--faint);text-align:right}
+.li .io.warn{color:var(--bad)}
+#balList .li .t b{white-space:normal}
 .appver{text-align:center;color:var(--faint);font-size:12px;line-height:1.6;padding:22px 0 6px}
 .amount{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:18px 8px 8px}
 .amount .cur{font-size:26px;color:var(--faint);font-weight:600}
@@ -244,7 +251,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .hdh .dn{font-size:28px;font-weight:700;line-height:1;min-width:40px;text-align:center}
 .hdh .dw{flex:1;font-size:13.5px;color:var(--text);line-height:1.3}
 .hdh .dw small{display:block;color:var(--faint);font-size:12px}
-.hdh .dt{text-align:right;font-weight:700;font-size:15px;line-height:1.3;color:var(--exp)}
+.hdh .dt{text-align:right;font-weight:700;font-size:15px;line-height:1.3;color:var(--text)}
 .hdh .dt small{display:block;font-weight:600;font-size:12px;color:var(--inc)}
 .ent2{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:12px;color:var(--text);min-height:56px}
 .ent2:hover,.ent2:focus-visible{background:var(--card2)}
@@ -551,7 +558,7 @@ select.field option{color:var(--text);background:var(--card)}
           <button class="primary" id="saveBtn" disabled><svg class="i"><use href="#i-check"/></svg>บันทึก</button>
           <div class="hint" id="addHint"></div>
         </div>
-        <div class="card" id="addSide"><div class="todayhd"><div><h3>วันนี้บันทึกไปแล้ว</h3><span id="todayN"></span></div><div class="r" id="todaySum" hidden><span>รวมจ่ายวันนี้</span><b class="num"></b></div></div><div class="list" id="session"><div class="empty">วันนี้ยังไม่มีรายการ</div></div></div>
+        <div class="card" id="addSide"><div class="todayhd"><div><h3>วันนี้บันทึกไปแล้ว</h3><span id="todayN"></span></div><div class="r" id="todaySum" hidden><span>รวมจ่ายวันนี้</span><b class="num"></b><small class="num"></small></div></div><div class="list" id="session"><div class="empty">วันนี้ยังไม่มีรายการ</div></div></div>
       </div>
     </section>
 
@@ -690,6 +697,8 @@ var $$ = function (s, el) { return Array.prototype.slice.call((el || document).q
 var nf0 = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
 var nf2 = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 function baht(n, d) { return '฿' + (d ? nf2 : nf0).format(Math.round((n || 0) * 100) / 100); }
+var nfUsd = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function usd(n) { return (n < 0 ? '−' : '') + '$' + nfUsd.format(Math.abs(n || 0)); }
 function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + nf0.format(Math.abs(n)); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function short(name) { return String(name).replace(/\s*\(.*\)\s*$/, ''); }
@@ -902,7 +911,10 @@ function lastAcc(k) { try { return localStorage.getItem('fin-next-acc-' + k) || 
 function saveAcc(k, v) { try { localStorage.setItem('fin-next-acc-' + k, v); } catch (e) {} }
 var NO_RECV = ['เงินสด', 'พร้อมเพย์'];   // v2.1 ปันผล / ดอกเบี้ยจำนอง ไม่รับเป็นเงินสดหรือพร้อมเพย์
 function accList(kind) {
-  var all = (S.boot && S.boot.accounts) || [];
+  var all = (S.boot && S.boot.accounts) || [], sav = (S.boot && S.boot.saving) || [];
+  if (kind === 'txTo') return all;                                                          // โอน: ปลายทางได้ทุกบัญชี
+  if (kind === 'tx') return all.filter(function (a) { return a !== S.boot.card; });          // โอน: ต้นทาง (ไม่มีบัตร)
+  all = all.filter(function (a) { return sav.indexOf(a) < 0; });                             // บัญชีออมของลูก มีเฉพาะตอนโอน
   if (kind === 'out') return all;
   var inn = all.filter(function (a) { return a !== S.boot.card; });
   if (kind === 'div') return inn.filter(function (a) { return NO_RECV.indexOf(a) < 0; });                  // ปันผล: มี Dime
@@ -983,8 +995,10 @@ function renderAccSum(a) {
   var more = a.accounts.length - 3, shown = S.accAll ? a.accounts : a.accounts.slice(0, 3);
   var list = a.accounts.length ? shown.map(function (x) {
     var up = x.net >= 0;
-    return '<div class="li"><span class="ic ' + (x.name === S.boot.card ? 'exp' : x.name === 'เงินสด' ? 'inc' : 'acc') + '"><svg class="i"><use href="#i-wallet"/></svg></span><div class="t"><b>' + esc(x.name) + '</b>' +
-      '<span class="io num">เข้า ' + nf0.format(x.in) + ' · ออก ' + nf0.format(x.out) + '</span></div><span class="v num ' + (up ? 'up' : '') + '">' + signed(x.net) + '</span></div>';
+    return '<div class="li"><span class="ic ' + (x.name === S.boot.card ? 'exp' : x.name === 'เงินสด' ? 'inc' : 'acc') + '"><svg class="i"><use href="#i-wallet"/></svg></span><div class="t"><b>' + esc(x.name === 'Dime' && S.boot.pockets ? pocketName('THB') : x.name) + '</b>' +
+      (x.cur === 'USD'
+        ? '<span class="io num">เข้า ' + usd(x.in) + ' · ออก ' + usd(x.out) + '</span></div><span class="v num ' + (up ? 'up' : '') + '">' + (x.net > 0 ? '+' : '') + usd(x.net) + '</span></div>'
+        : '<span class="io num">เข้า ' + nf0.format(x.in) + ' · ออก ' + nf0.format(x.out) + '</span></div><span class="v num ' + (up ? 'up' : '') + '">' + signed(x.net) + '</span></div>');
   }).join('') + (more > 0 ? '<button class="ghost accmore" type="button" data-accall="1" aria-expanded="' + !!S.accAll + '">' +
       (S.accAll ? 'ย่อเหลือ 3 อันดับ' : 'ดูทั้งหมด (อีก ' + more + ' บัญชี)') + '<svg class="i"><use href="#i-down"/></svg></button>' : '')
     : '<div class="empty">ไม่มีรายการใน ' + TH_MF[S.month - 1] + '</div>';
@@ -999,14 +1013,59 @@ function renderBalances(b) {
   if (!b.active) { $('#balSub').textContent = 'งบดุลสุทธิ'; el.innerHTML = '<div class="empty">' + esc(b.msg || 'ยังไม่เปิดใช้') + '</div>'; return; }
   var cur = b.month === S.month;
   $('#balSub').textContent = 'สิ้น' + TH_MF[b.month - 1] + (cur ? ' (ล่าสุด)' : ' · ' + TH_MF[S.month - 1] + 'ยังไม่มีรายการ') + ' · อัปเดตลงงบดุลอัตโนมัติ';
-  el.innerHTML = b.list.map(function (x) {
+  function row(x) {
     var ic = x.debt ? 'exp' : x.account === 'เงินสด' ? 'inc' : 'acc';
     var short = String(x.label || '').replace(/^เงินสด\s+/, '');
     if (short.length > 24) short = short.replace(/\s*\(.*\)\s*$/, '');
     var btn = x.account === 'เงินสด' ? '<button class="ghost sm" data-setcash="1">ปรับยอด</button>' : '<button class="ghost sm" data-adj="' + esc(x.account) + '">ปรับยอด</button>';
     return '<div class="li"><span class="ic ' + ic + '"><svg class="i"><use href="#i-wallet"/></svg></span><div class="t"><b>' + esc(x.account) + '</b>' +
       '<span class="io" title="' + esc(x.label) + '">' + esc(short) + '</span></div><span class="v num' + (x.debt ? ' debt' : '') + '">' + (x.empty ? '—' : (x.debt ? 'หนี้ ' : '') + baht(x.value)) + '</span>' + btn + '</div>';
-  }).join('');
+  }
+  el.innerHTML = b.list.filter(function (x) { return !x.debt; }).map(row).join('') +
+    (b.dime ? pocketRow(b.dime, 'THB') + pocketRow(b.dime, 'USD') : '') +
+    b.list.filter(function (x) { return x.debt; }).map(row).join('');
+}
+/* v2.2 กระเป๋า Dime: บาทและดอลลาร์คนละบรรทัด ปรับยอดทีละกระเป๋า */
+function pocketName(cur) { return cur === 'USD' ? 'Dime ดอลลาร์' : 'Dime บาท'; }
+function pocketMoney(cur, n, d) { return cur === 'USD' ? usd(n) : (n < 0 ? '−' : '') + baht(Math.abs(n), d); }
+function pocketRow(d, cur) {
+  var isUsd = cur === 'USD', v = isUsd ? d.usd : d.thb, unset = d.need.indexOf(cur) >= 0;
+  var sub = unset ? 'ยังไม่ได้ตั้งยอดจากแอป Dime' : v < 0 ? 'ติดลบ — ปรับยอดให้ตรงกับแอป Dime' : d.ready ? 'เงินสดเพื่อการลงทุน' : 'รอตั้งยอดอีกกระเป๋า งบดุลจึงจะใช้ยอดนี้';
+  return '<div class="li"><span class="ic acc"><svg class="i"><use href="#i-coins"/></svg></span><div class="t"><b>' + pocketName(cur) + '</b>' +
+    '<span class="io' + (!unset && v < 0 ? ' warn' : '') + '" title="' + sub + '">' + sub + '</span></div><span class="v num">' +
+    (unset ? '—' : pocketMoney(cur, v) + (isUsd ? '<small>≈ ' + pocketMoney('THB', d.usdThb) + '</small>' : '')) + '</span>' +
+    '<button class="ghost sm" data-pocket="' + cur + '">' + (unset ? 'ตั้งยอด' : 'ปรับยอด') + '</button></div>';
+}
+function openPocketAdjust(cur) {
+  var d = S.overview && S.overview.balances && S.overview.balances.dime;
+  if (!d) return;
+  var isUsd = cur === 'USD', now = isUsd ? d.usd : d.thb, unset = d.need.indexOf(cur) >= 0, name = pocketName(cur);
+  var money = function (n) { return pocketMoney(cur, n, 1); };
+  openSheet({
+    title: (unset ? 'ตั้งยอด ' : 'ปรับยอด ') + name,
+    sub: (unset ? 'ดูยอดเงินสด' + (isUsd ? 'ดอลลาร์' : 'บาท') + 'ในแอป Dime แล้วใส่ตามนั้น' : 'ยอดในแอปตอนนี้ ' + money(now) + ' · ใส่ยอดจริงจากแอป Dime') +
+      ' · ส่วนต่างบันทึกเป็น "ปรับยอดบัญชี" (ไม่นับเป็นรายรับ / รายจ่าย)',
+    body: '<label class="lbl" for="pkAmt">ยอดจริงในแอป Dime (' + (isUsd ? 'ดอลลาร์ $' : 'บาท ฿') + ')</label><input id="pkAmt" class="field num" inputmode="decimal" value="' + (unset ? '' : now) + '" placeholder="0.00" style="font-size:22px;font-weight:700">' +
+      '<div class="cdiff num" id="pkDiff"></div>' +
+      '<label class="lbl" for="pkNote">โน้ต (ไม่บังคับ)</label><input id="pkNote" class="field" maxlength="60" placeholder="เช่น ซื้อ ETF / ค่าธรรมเนียม">',
+    okText: '<svg class="i"><use href="#i-check"/></svg>' + (unset ? 'ตั้งยอด' : 'ปรับยอด'),
+    onOk: function () {
+      var raw = String($('#pkAmt').value).replace(/,/g, '').trim();
+      return api('adjustBalance', { account: 'Dime', cur: cur, amount: raw, month: S.month, note: $('#pkNote').value }).then(function (r) {
+        dirty();
+        toast(!r.id ? 'ยอดตรงกันแล้ว ไม่ต้องปรับ' : name + ' ' + money(r.balance) + (unset ? '' : ' (' + (r.diff > 0 ? '+' : '') + money(r.diff) + ')'));
+        if (S.view === 'overview') loadOverview();
+      });
+    }
+  });
+  var inp = $('#pkAmt');
+  inp.oninput = function () {
+    var v = String(inp.value).replace(/,/g, '').trim(), n = Number(v);
+    var bahtText = isUsd && v !== '' && !isNaN(n) ? '≈ ' + pocketMoney('THB', n * d.fx) + ' (ที่ ' + d.fx + ' ฿/$)' : '';
+    var diff = unset || v === '' || isNaN(n) ? '' : Math.abs(n - now) < 0.005 ? 'ตรงกับยอดในแอป' : 'ส่วนต่าง ' + (n > now ? '+' : '') + money(n - now);
+    $('#pkDiff').textContent = [diff, bahtText].filter(Boolean).join(' · ');
+  };
+  inp.oninput();
 }
 function openAdjust(acc) {
   var b = S.overview && S.overview.balances, it = b && b.list ? b.list.filter(function (x) { return x.account === acc; })[0] : null;
@@ -1082,7 +1141,7 @@ function renderCats() {
   var info = $('#cardInfo'); info.hidden = !pay;
   if (pay) {
     if (!S.acc.add && !S.acc.to) applyPreset('card');
-    if (!validAcc(S.acc.add, 'in')) S.acc.add = '';
+    if (!validAcc(S.acc.add, 'tx')) S.acc.add = '';
     if (S.acc.to === S.acc.add) S.acc.to = '';
     var from = S.acc.add, to = S.acc.to;
     $$('#txPresets [data-preset]').forEach(function (b) { b.classList.toggle('on', (b.dataset.preset === 'card' && to === S.boot.card) || (b.dataset.preset === 'cash' && to === 'เงินสด')); });
@@ -1094,8 +1153,8 @@ function renderCats() {
       (big ? '<b class="num" style="font-size:' + (/฿/.test(big) ? 20 : 13) + 'px">' + big + '</b>' : '');
     if (!a) api('getOverview', S.month).then(function (ov) { S.overview = ov; if (S.type === PAY && S.view === 'add') renderCats(); }, function () {});
     $('#accLbl').textContent = 'จากบัญชี';
-    accChips('#accChips', 'in', from, 'add');
-    $('#toChips').innerHTML = accList('out').filter(function (x) { return x !== from; }).map(function (x) {
+    accChips('#accChips', 'tx', from, 'add');
+    $('#toChips').innerHTML = accList('txTo').filter(function (x) { return x !== from; }).map(function (x) {
       return '<button class="chip acc' + (x === S.boot.card ? ' card' : '') + (x === to ? ' on' : '') + '" data-acc="' + esc(x) + '" data-accg="to"><i class="ad"></i>' + esc(x) + '</button>';
     }).join('');
     return validateAdd();
@@ -1152,7 +1211,8 @@ function saveTransfer() {
     var kind = txType(p.from, p.to);
     addSession({ category: kind, amount: p.amount, note: p.note, month: p.month, account: p.from + ' → ' + p.to }, r);
     renderCats();
-    var extra = p.to === S.boot.card ? ' · ค้างอีก ' + baht(r.card.outstanding) : (p.to === 'เงินสด' || p.from === 'เงินสด') ? ' · เงินสดในมือ ' + baht(r.cash.balance) : '';
+    var extra = p.to === S.boot.card ? ' · ค้างอีก ' + baht(r.card.outstanding) : (p.to === 'เงินสด' || p.from === 'เงินสด') ? ' · เงินสดในมือ ' + baht(r.cash.balance) :
+      (r.after || []).length ? ' · ยอดหลังโอน ' + r.after.map(function (x) { return x.account + ' ' + baht(x.value); }).join(' · ') : '';
     toast(kind + ' ' + baht(p.amount, 1) + extra, { action: function () {
       api('undoTransfer', { id: r.id }).then(function () { toast('ย้อน' + kind + 'แล้ว'); dropSession(function (s) { return s.id === r.id; }); dirty(); if (S.view === 'add') { S.overview = null; renderCats(); } }, fail);
     } });
@@ -1200,6 +1260,8 @@ function loadToday() {
     if (S.view === 'add') renderToday();
   }, function () { todayLoading = 0; });
 }
+/** v2.2 สีรายวัน: รับมากกว่าจ่าย = เขียว · จ่ายมากกว่ารับ = แดง · เท่ากัน = สีปกติ (ไม่นับโอน/ถอน/จ่ายบัตร/ปรับยอด) */
+function dayTone(inc, exp) { return Math.abs(inc - exp) < 0.005 ? '' : inc > exp ? 'day-up' : 'day-down'; }
 function renderToday() {
   var now = new Date(), tk = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate(), today = now.toDateString();
   var h = S.history && S.history.m === S.month ? S.history.data : null, items = [];
@@ -1225,7 +1287,10 @@ function renderToday() {
   var spent = items.reduce(function (n, s) { return s.type === 'รายรับ' || s.type === PAY ? n : n + s.amt; }, 0);
   $('#todayN').textContent = items.length ? items.length + ' รายการ' : '';
   $('#todaySum').hidden = !items.length;
+  var got = items.reduce(function (n, s) { return s.type === 'รายรับ' ? n + s.amt : n; }, 0);
   $('#todaySum b').textContent = (spent > 0 ? '−' : '') + nf2.format(spent);
+  $('#todaySum b').className = 'num ' + dayTone(got, spent);
+  $('#todaySum small').textContent = got > 0 ? 'รับ +' + nf2.format(got) : '';
   $('#session').innerHTML = items.length ? items.map(function (s) {
     var inc = s.type === 'รายรับ', pay = s.type === PAY;
     var sub = [s.time ? s.time + ' น.' : '', s.m !== S.month ? 'ลงเดือน ' + TH_M[s.m - 1] : '', esc(s.acc), esc(s.note), s.wait ? '⏳ กำลังส่งเข้าชีต' : ''].filter(Boolean).join(' · ');
@@ -1267,8 +1332,10 @@ function renderTickers() {
 function validateDiv() {
   var a = parseAmt($('#damt').value);
   $('#dSave').disabled = !(a > 0 && S.ticker && S.acc.div) || !!yearBlock(S.month);
-  $('#dconv').innerHTML = S.mkt === 'US' && a > 0 ? '≈ ' + baht(a * S.boot.fx, 1) + ' <span style="color:var(--faint)">(' + a + ' × ' + S.boot.fx + ')</span>' : '&nbsp;';
+  var conv = S.mkt === 'US' && a > 0 ? '≈ ' + baht(a * S.boot.fx, 1) + ' <span style="color:var(--faint)">(' + a + ' × ' + S.boot.fx + ')</span>' : '';
+  $('#dconv').innerHTML = [conv, toUsdPocket(S.mkt, S.acc.div) ? 'เข้ากระเป๋าดอลลาร์ ไม่เพิ่มยอดบาท' : ''].filter(Boolean).join('<br>') || '&nbsp;';
 }
+function toUsdPocket(mkt, acc) { return !!(S.boot && S.boot.pockets) && mkt === 'US' && acc === 'Dime'; }
 function saveDividend() {
   var btn = $('#dSave'), cur = S.mkt === 'US' ? 'USD' : 'THB';
   var p = { month: S.month, market: S.mkt, ticker: S.ticker, amount: parseAmt($('#damt').value), currency: cur, note: $('#dnote').value, account: S.acc.div };
@@ -1278,7 +1345,8 @@ function saveDividend() {
     saveAcc('div-' + p.market, p.account);
     $('#damt').value = ''; $('#dnote').value = ''; validateDiv(); dirty();
     var cat = S.mkt === 'US' ? S.boot.divUS : S.boot.divTH;
-    toast('ปันผล ' + p.ticker + ' ' + baht(r.thb, 1) + ' เข้า ' + p.account, { action: function () { undo(cat, p.month); } });
+    var pk = toUsdPocket(p.market, p.account);
+    toast('ปันผล ' + p.ticker + ' ' + (pk ? usd(p.amount) + ' (≈ ' + baht(r.thb) + ') เข้า Dime ดอลลาร์' : baht(r.thb, 1) + ' เข้า ' + p.account), { action: function () { undo(cat, p.month); } });
     loadHistory().then(renderDivList);
   }, function (e) { btn.innerHTML = '<svg class="i"><use href="#i-check"/></svg>บันทึกปันผล'; validateDiv(); fail(e); });
 }
@@ -1405,7 +1473,14 @@ function renderHistory(h) {
     days[k].list.push(x);
   });
   order.sort(function (a, b) { return a === 'x' ? 1 : b === 'x' ? -1 : Number(b) - Number(a); });
-  $('#hList').innerHTML = order.map(function (k) {
+  var tone = {};   // สีคิดจากรายรับและรายจ่ายทั้งหมดของวันนั้น แม้กำลังกรองดูแค่บางอย่าง
+  (h || []).forEach(function (r) {
+    r.terms.forEach(function (t) {
+      var dd = histDay(t.date), k = dd ? String(dd.key) : 'x', d = tone[k] = tone[k] || { i: 0, e: 0 };
+      if (r.type === 'รายรับ') d.i += t.value; else d.e += t.value;
+    });
+  });
+  $('#hList').innerHTML = '<div class="daykey">สีตัวเลขของแต่ละวัน: <b class="up">เขียว</b> = วันนั้นรับมากกว่าจ่าย · <b class="down">แดง</b> = จ่ายมากกว่ารับ</div>' + order.map(function (k) {
     var g = days[k], dd = g.dd, e = 0, i = 0;
     g.list.forEach(function (x) { if (x.inc) i += x.t.value; else e += x.t.value; });
     var tot = (e ? '−' + nf2.format(e) : '') + (i ? (e ? '<small>+' + nf2.format(i) + '</small>' : '<small style="font-size:15px">+' + nf2.format(i) + '</small>') : '');
@@ -1419,7 +1494,8 @@ function renderHistory(h) {
       if (!ta !== !tb) return ta ? -1 : 1;
       return a.n - b.n;
     });
-    return '<div class="hday"><div class="hdh">' + head + '<span class="dt num">' + tot + '</span></div>' +
+    var dt = k === 'x' ? '' : ' ' + dayTone(tone[k].i, tone[k].e);
+    return '<div class="hday"><div class="hdh">' + head + '<span class="dt num' + dt + '">' + tot + '</span></div>' +
       list.map(function (o) { return histEnt(o.x); }).join('') + '</div>';
   }).join('');
 }
@@ -1795,6 +1871,7 @@ document.addEventListener('click', function (e) {
   if (t.dataset.preset) { applyPreset(t.dataset.preset); return renderCats(); }
   if (t.dataset.setcash) return openSetCash();
   if (t.dataset.adj) return openAdjust(t.dataset.adj);
+  if (t.dataset.pocket) return openPocketAdjust(t.dataset.pocket);
   if (t.dataset.type) {
     if (S.type === PAY && t.dataset.type !== PAY) $('#amt').value = '';
     S.type = t.dataset.type; S.acc.add = ''; S.acc.to = '';
@@ -1849,9 +1926,13 @@ var MOCK_YEAR = (function () {   // พรีวิว: ใส่ ?year=grace / 
 })();
 var MOCK = {
   call: function (name, args) { var self = this; return new Promise(function (res, rej) { setTimeout(function () { try { res(self[name].apply(self, args)); } catch (e) { rej(e); } }, 250); }); },
+  // กระเป๋า Dime ตัวอย่าง: ใส่ ?dime=unset ต่อท้ายลิงก์เพื่อดูตอนยังไม่ได้ตั้งยอด · ?dime=neg ตอนติดลบ
+  dime: /dime=unset/.test(location.search) ? { ready: false, need: ['THB', 'USD'], thb: 0, usd: 0, fx: 33.84, usdThb: 0, totalThb: 0 }
+    : /dime=neg/.test(location.search) ? { ready: true, need: [], thb: -5200, usd: 120.5, fx: 33.84, usdThb: 4077.72, totalThb: -1122.28 }
+    : { ready: true, need: [], thb: 52340, usd: 120.5, fx: 33.84, usdThb: 4077.72, totalThb: 56417.72 },
   getBootstrap: function () {
-    return { yearBE: 2569, month: /grace|past/.test(MOCK_YEAR.state) ? 12 : 11, year: MOCK_YEAR, fx: 33.84, card: 'บัตรเครดิต', cardPayFrom: 'BAY ตัดบัตร', version: { v: '1.1', date: '27 พ.ย. 2569' },
-      accounts: ['BAY ออนไลน์', 'BAY ตัดบัตร', 'BBL', 'Kbank', 'KTB', 'SCB', 'ธกส', 'เกียรตินาคิน', 'บัตรเครดิต', 'เงินสด', 'Dime', 'SCB บัญชีที่ 2'],   // พร้อมเพย์ ซ่อนไว้เหมือนของจริง
+    return { yearBE: 2569, month: /grace|past/.test(MOCK_YEAR.state) ? 12 : 11, year: MOCK_YEAR, fx: 33.84, card: 'บัตรเครดิต', cardPayFrom: 'BAY ตัดบัตร', version: { v: '2.2', date: 'ตัวอย่าง' }, pockets: true, saving: ['ฝากประจำ ลูกคนที่ 1', 'ฝากประจำ ลูกคนที่ 2'],
+      accounts: ['BAY ออนไลน์', 'BAY ตัดบัตร', 'BBL', 'Kbank', 'KTB', 'SCB', 'ธกส', 'เกียรตินาคิน', 'บัตรเครดิต', 'เงินสด', 'Dime', 'SCB บัญชีที่ 2', 'ฝากประจำ ลูกคนที่ 1', 'ฝากประจำ ลูกคนที่ 2'],   // พร้อมเพย์ ซ่อนไว้เหมือนของจริง
       divTH: 'ปันผล — ไทย (Thai Dividend)', divUS: 'ปันผล — US ETF (USD Dividend)',
       categories: [
         { group: '💰 รายรับ', name: 'เงินเดือน (Salary)', account: 'SCB', type: 'รายรับ' }, { group: '💰 รายรับ', name: 'รายได้เสริม ขายของออนไลน์ (Side Income)', type: 'รายรับ' }, { group: '💰 รายรับ', name: 'โบนัส / OT', type: 'รายรับ' },
@@ -1873,10 +1954,11 @@ var MOCK = {
       top: [{ name: 'ค่าเช่าบ้าน (Rent)', group: '🏠 ที่อยู่อาศัย', value: 12950, budget: 12950 }, { name: 'เบี้ยประกันสุขภาพ (Health Insurance)', group: '💊 สุขภาพ+เบี้ยประกัน', value: 6380, budget: 7920 }, { name: 'ของชำ/กับข้าว (Groceries)', group: '🍽️ อาหาร', value: 5800, budget: 3700 }, { name: 'เสื้อผ้า/ของใช้ส่วนตัว (Personal)', group: '💸 อื่นๆ', value: 3660, budget: 740 }, { name: 'ค่าหมอ/ยา (Medical)', group: '💊 สุขภาพ+เบี้ยประกัน', value: 2600, budget: 2220 }],
       trendIncome: inc, trendExpense: exp, netWorth: 7574820, netWorthMonth: 11, netWorthChange: 18860,
       nextInterest: this.getBootstrap().pending[0], pendingCount: 6,
-      balances: m < 12 ? { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. · เดือนนี้ใช้ยอดที่กรอกเองในชีต' } : { active: true, month: 12, startMonth: 12, list: [
+      balances: m < 12 ? { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. · เดือนนี้ใช้ยอดที่กรอกเองในชีต' } : { active: true, month: 12, startMonth: 12, dime: this.dime, list: [
         { account: 'BAY ออนไลน์', label: 'เงินสด ธ.กรุงศรี ออนไลน์', value: 20960, debt: false }, { account: 'BAY ตัดบัตร', label: 'เงินสด ธ.กรุงศรี (ใช้ตัดบัตรเครดิต)', value: 196180, debt: false },
         { account: 'BBL', label: 'เงินสด ธ.กรุงเทพ (ค่าส่วนกลาง+ประกันอัคคีภัย+ประกันรถ/ต่อทะเบียน)', value: 7, debt: false }, { account: 'Kbank', label: 'เงินสด ธ.กสิกร (ใช้จ่ายจิปาถะ ของที่อยากได้)', value: 59, debt: false },
         { account: 'SCB', label: 'เงินสด ธ.ไทยพาณิชย์ (รับเงินเดือน)', value: 126340, debt: false }, { account: 'เงินสด', label: 'เงินสดในมือ (แอปคำนวณจากการถอน / ใช้เงินสด)', value: 870, debt: false },
+        { account: 'ฝากประจำ ลูกคนที่ 1', label: 'เงินฝากประจำ ลูกคนที่ 1 (ธกส)', value: 21000, debt: false }, { account: 'ฝากประจำ ลูกคนที่ 2', label: 'เงินฝากประจำ ลูกคนที่ 2 (ธกส)', value: 19000, debt: false },
         { account: 'บัตรเครดิต', label: 'หนี้บัตรเครดิต (Credit Card)', value: 2390, debt: true }] },
       accounts: m !== 11 ? { accounts: [], card: { spent: 0, paid: 0, outstanding: 0 }, cash: { balance: 870, hasData: true, monthIn: 0, monthOut: 0 }, transfers: [], cardPayments: [], count: 0 } : { count: 9, card: { spent: 6830, paid: 4440, outstanding: 2390 }, cash: { balance: 870, hasData: true, monthIn: 1110, monthOut: 470 }, transfers: [], cardPayments: [],
         accounts: [{ name: 'SCB', in: 48100, out: 0, net: 48100 }, { name: 'BBL', in: 0, out: 12950, net: -12950 }, { name: 'บัตรเครดิต', in: 4440, out: 6830, net: -2390 },
@@ -1920,12 +2002,15 @@ var MOCK = {
   receiveInterest: function () { return { ok: true }; },
   undoLast: function () { return { ok: true, removed: '185', value: 185 }; },
   transfer: function (p) { if (!p.from || !p.to) throw new Error('เลือกบัญชี'); var toCard = p.to === 'บัตรเครดิต', c = p.to === 'เงินสด' ? p.amount : p.from === 'เงินสด' ? -p.amount : 0;
-    return { ok: true, id: 't1', card: { spent: 6830, paid: 4440 + (toCard ? p.amount : 0), outstanding: 2390 - (toCard ? p.amount : 0) }, cash: { balance: 870 + c, hasData: true } }; },
+    return { ok: true, id: 't1', after: [{ account: p.from, value: 12000 - p.amount }, { account: p.to, value: 21000 + p.amount }], card: { spent: 6830, paid: 4440 + (toCard ? p.amount : 0), outstanding: 2390 - (toCard ? p.amount : 0) }, cash: { balance: 870 + c, hasData: true } }; },
   undoTransfer: function () { return { ok: true }; },
   setCash: function (p) { var n = Number(p.amount); if (p.amount === '' || !(n >= 0)) throw new Error('ใส่จำนวนเงินสดที่นับได้ (0 ขึ้นไป)'); return { ok: true, id: n === 870 ? null : 'a1', before: 870, balance: n, diff: n - 870 }; },
   payCard: function (p) { if (!p.from) throw new Error('เลือกบัญชี'); return { ok: true, id: 'x1', card: { spent: 6830, paid: 4440 + p.amount, outstanding: 2390 - p.amount } }; },
   undoCardPayment: function () { return { ok: true }; },
-  adjustBalance: function (p) { var n = Number(p.amount); if (p.amount === '' || isNaN(n)) throw new Error('ใส่ยอดคงเหลือจริง (ตัวเลข)'); if (p.month < 12) throw new Error('งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. — เลือกเดือนนั้นก่อน'); return { ok: true, id: 'b1', account: p.account, balance: n, diff: n - 20960 }; }
+  adjustBalance: function (p) { var n = Number(p.amount); if (p.amount === '' || isNaN(n)) throw new Error('ใส่ยอดคงเหลือจริง (ตัวเลข)'); if (p.month < 12) throw new Error('งบดุลอัตโนมัติเริ่มตั้งแต่ ธ.ค. — เลือกเดือนนั้นก่อน');
+    if (p.account === 'Dime') { var d = this.dime, k = p.cur === 'USD' ? 'usd' : 'thb', was = d[k]; d[k] = n; d.need = d.need.filter(function (c) { return c !== p.cur; }); d.ready = !d.need.length;
+      d.usdThb = d.usd * d.fx; d.totalThb = d.thb + d.usdThb; return { ok: true, id: 'b1', account: 'Dime', cur: p.cur, balance: n, diff: n - was }; }
+    return { ok: true, id: 'b1', account: p.account, balance: n, diff: n - 20960 }; }
 };
 
 /* ───────── v2.1 PIN ก่อนเข้าแอป ─────────

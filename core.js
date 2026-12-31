@@ -8,12 +8,14 @@ export const DIV_TH = 'ปันผล — ไทย (Thai Dividend)';
 export const DIV_US = 'ปันผล — US ETF (USD Dividend)';
 export const CARD = 'บัตรเครดิต';
 export const CASH = 'เงินสด';
+export const DIME = 'Dime';
+export const DIME_START = { yearBE: 2570, month: 1 };   // กระเป๋าบาท/ดอลลาร์เริ่มนับที่นี่ รายการก่อนหน้านี้ไม่นับ
 export const T = {
   EXP: 'รายจ่าย', INC: 'รายรับ', DIV: 'ปันผล', INT: 'ดอกเบี้ยจำนอง',
   CARD: 'ชำระบัตรเครดิต', CARRY: 'ยกยอดบัตรเครดิต', WITHDRAW: 'ถอนเงินสด', DEPOSIT: 'ฝากเงินสด',
   TRANSFER: 'โอนระหว่างบัญชี', CASH_ADJ: 'ปรับยอดเงินสด', CASH_CARRY: 'ยกยอดเงินสด', ACC_ADJ: 'ปรับยอดบัญชี'
 };
-export const VERSION = { v: '2.1', date: '14 ธ.ค. 2569', note: 'หมวดแบบกางลงมา · drop down ปันผล/จำนอง · หัวหน้าใหม่ · PIN ก่อนเข้าแอป' };
+export const VERSION = { v: '2.2', date: '1 ม.ค. 2570', note: 'กระเป๋า Dime บาท/ดอลลาร์ · บัญชีฝากประจำของลูก · สีรายวัน' };
 
 /* หน้าต่างที่ล็อกอินด้วย Google ไม่ได้ (ป็อปอัปค้าง): 'inapp' = เบราว์เซอร์ในแอปแชท/WebView, 'installed' = แอปที่ติดตั้งบนหน้าจอ, '' = เบราว์เซอร์ปกติ */
 export function loginWindow(ua, standalone) {
@@ -71,6 +73,15 @@ export function accountList(settings, includeHidden) {
     (a.split && a.split.length ? a.split : [a.name]).forEach(n => { if (out.indexOf(n) < 0) out.push(n); });
   });
   if (out.indexOf(CARD) < 0) out.push(CARD);
+  return out;
+}
+
+/** บัญชีออม (ฝากประจำของลูก): โอนเข้าออกได้ แต่ไม่ใช่บัญชีสำหรับจ่ายหรือรับเงินทั่วไป */
+export function savingAccounts(settings) {
+  const out = [];
+  ((settings && settings.accounts) || []).forEach(a => {
+    if (a.saving && !a.hidden) (a.split && a.split.length ? a.split : [a.name]).forEach(n => { if (out.indexOf(n) < 0) out.push(n); });
+  });
   return out;
 }
 
@@ -151,6 +162,8 @@ export function bootstrap(st, nowMs) {
   });
   return {
     accounts: accountList(st.settings),
+    saving: savingAccounts(st.settings),
+    pockets: hasPockets(st),
     card: CARD,
     cardPayFrom: (st.settings && st.settings.cardPayFrom) || 'BAY ตัดบัตร',
     yearBE: st.yearBE,
@@ -228,7 +241,7 @@ export function startMonth(st, yearBE) {
 
 function isDebt(acc) { return acc === CARD; }
 function effect(e, acc) {
-  if (CARRY_TYPES.indexOf(e.type) >= 0) return 0;
+  if (CARRY_TYPES.indexOf(e.type) >= 0 || (acc === DIME && isPocketUsd(e))) return 0;
   let s = (e.toAccount === acc ? 1 : 0) - (e.fromAccount === acc ? 1 : 0);
   if (isDebt(acc)) s = -s;
   return s * (Number(e.amount) || 0);
@@ -257,6 +270,64 @@ export function balanceAt(st, acc, yearBE, month) {
   return round2(v);
 }
 
+/* ───────── กระเป๋า Dime: บาท / ดอลลาร์ (ชื่อบัญชีเดียว แยกจากสกุลเงินของรายการ) ───────── */
+
+const USD_EXPR = /^([0-9.]+)\*([0-9.]+)$/;
+
+/** สกุลเงินของรายการ: cur = USD หรือปันผล US รุ่นเก่าที่มีแค่ expr "ดอลลาร์*อัตรา" · นอกนั้นเป็นบาท */
+export function entryCur(e) {
+  if (!USD_EXPR.test(e.expr || '')) return 'THB';
+  if (e.cur) return e.cur === 'USD' ? 'USD' : 'THB';
+  return e.type === T.DIV && e.categoryName === DIV_US ? 'USD' : 'THB';
+}
+function inDimeEra(yearBE) { return yearBE >= DIME_START.yearBE; }
+function isPocketUsd(e) { return inDimeEra(e.yearBE) && entryCur(e) === 'USD'; }
+
+/** เงินเข้าออกกระเป๋า Dime ของปีนั้น → [{month, at, cur, amount (มีเครื่องหมาย ในสกุลของกระเป๋า), ticker, adj}] */
+export function pocketMoves(st, yearBE) {
+  if (!inDimeEra(yearBE)) return [];
+  const known = {};
+  (st.assets || []).forEach(a => { const t = String(a.ticker || '').trim(); if (t) known[t] = 1; });
+  const out = [];
+  entriesOf(st, yearBE).slice().sort(byTime).forEach(e => {
+    if (CARRY_TYPES.indexOf(e.type) >= 0) return;
+    const s = (e.toAccount === DIME ? 1 : 0) - (e.fromAccount === DIME ? 1 : 0);
+    if (!s) return;
+    const cur = entryCur(e), first = String(e.note || '').trim().split(/\s+/)[0];
+    const v = cur === 'USD' ? Number(USD_EXPR.exec(e.expr)[1]) : Number(e.amount) || 0;
+    out.push({ month: e.month, at: e.at, cur: cur, amount: v ? s * v : 0, ticker: e.ticker || (known[first] ? first : ''), adj: e.type === T.ACC_ADJ });
+  });
+  return out;
+}
+
+/** ยอดสองกระเป๋าสิ้นเดือน · ready = เคยปรับยอดครบทั้งสองกระเป๋าแล้ว (ก่อนนั้นยังใช้ยอดที่พิมพ์ในชีต) */
+export function dimePockets(st, yearBE, month) {
+  let thb = 0, usd = 0;
+  const set = {};
+  for (let y = DIME_START.yearBE; y <= yearBE; y++) {
+    pocketMoves(st, y).forEach(m => {
+      if (y === yearBE && m.month > month) return;
+      if (m.cur === 'USD') usd += m.amount; else thb += m.amount;
+      if (m.adj) set[m.cur] = 1;
+    });
+  }
+  const need = ['THB', 'USD'].filter(c => !set[c]);
+  return { ready: !need.length, need: need, thb: round2(thb), usd: round2(usd) };
+}
+
+/** อัตราแลกเปลี่ยนของเดือน: เดือนที่ตัวซิงก์บันทึกไว้ใช้อัตรานั้น ไม่งั้นใช้อัตราล่าสุด */
+export function fxOf(st, yearBE, month) {
+  const s = st.settings || {};
+  return Number((s.fxByMonth || {})['m' + yearBE + pad2(month)]) || Number(s.fx) || 0;
+}
+
+function hasPockets(st) { return inDimeEra(st.yearBE) && accountList(st.settings).indexOf(DIME) >= 0; }
+function dimeView(st, month) {
+  if (!hasPockets(st)) return null;
+  const p = dimePockets(st, st.yearBE, month), fx = fxOf(st, st.yearBE, month), usdThb = round2(p.usd * fx);
+  return Object.assign(p, { fx: fx, usdThb: usdThb, totalThb: round2(p.thb + usdThb) });
+}
+
 /** เดือนล่าสุดที่งบดุลมีข้อมูลในปีที่ดู */
 export function lastMonth(st, nowMs) {
   const now = bkk(nowMs), nowBE = now.y + 543, s = startMonth(st, st.yearBE);
@@ -270,12 +341,14 @@ export function balances(st, month) {
   const s = startMonth(st, st.yearBE);
   if (!s) return { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ ' + TH_MONTHS[(st.settings.balStart.month || 12) - 1] + ' ' + String(st.settings.balStart.yearBE).slice(-2) };
   if (month < s) return { active: false, msg: 'งบดุลอัตโนมัติเริ่มตั้งแต่ ' + TH_MONTHS[s - 1] + ' · เดือนนี้ใช้ยอดที่กรอกเองในชีต' };
+  const hasSheet = ((st.balanceSheet && st.balanceSheet.rows) || []).length > 0;
   return {
-    active: true, month: month, startMonth: s,
+    active: true, month: month, startMonth: s, dime: dimeView(st, month),
+    // บัญชีที่ปีนั้นยังไม่มีแถวในงบดุล (เช่น ฝากประจำของลูก ตอนดูปี 2569) ซ่อนไว้ถ้ายอดเป็น 0
     list: ((st.settings && st.settings.balMap) || []).map(b => {
       const r = sheetRow(st, b.account);
-      return { account: b.account, label: r ? r.label : b.labelPrefix, value: balanceAt(st, b.account, st.yearBE, month), debt: isDebt(b.account), empty: false };
-    })
+      return { row: r, item: { account: b.account, label: r ? r.label : b.labelPrefix, value: balanceAt(st, b.account, st.yearBE, month), debt: isDebt(b.account), empty: false } };
+    }).filter(x => x.row || x.item.value || !hasSheet).map(x => x.item)
   };
 }
 
@@ -300,18 +373,22 @@ export function cashStatus(st, nowMs) {
 }
 
 export function accountSummary(st, month, nowMs) {
-  const by = {}, order = [], payments = [];
+  const by = {}, order = [], payments = [], usd = { in: 0, out: 0 };
   const acc = n => { if (!by[n]) { by[n] = { name: n, in: 0, out: 0 }; order.push(n); } return by[n]; };
   const rows = (st.entries || []).filter(e => e.month === month).sort(byTime);
   rows.forEach(e => {
     if (isBalanceOnly(e.type)) return;
-    const amt = Number(e.amount) || 0;
-    if (e.fromAccount) acc(e.fromAccount).out += amt;
-    if (e.toAccount) acc(e.toAccount).in += amt;
+    const amt = Number(e.amount) || 0, dollars = isPocketUsd(e) ? Number(USD_EXPR.exec(e.expr)[1]) : 0;
+    if (e.fromAccount === DIME && dollars) usd.out += dollars; else if (e.fromAccount) acc(e.fromAccount).out += amt;
+    if (e.toAccount === DIME && dollars) usd.in += dollars; else if (e.toAccount) acc(e.toAccount).in += amt;
     if (isTransferType(e.type)) payments.push({ id: e.id, type: e.type, amount: amt, from: e.fromAccount, to: e.toAccount, note: e.note || '', date: e.at ? thDate(e.at) : '' });
   });
   const list = order.map(n => { const a = by[n]; return { name: n, in: round2(a.in), out: round2(a.out), net: round2(a.in - a.out) }; });
   list.sort((a, b) => (b.in + b.out) - (a.in + a.out));
+  if (usd.in || usd.out) {   // ดอลลาร์เทียบขนาดกับบาทไม่ได้ → วางต่อจากบรรทัด Dime (ไม่มีก็ท้ายสุด)
+    const at = list.findIndex(x => x.name === DIME);
+    list.splice(at < 0 ? list.length : at + 1, 0, { name: DIME + ' ดอลลาร์', in: round2(usd.in), out: round2(usd.out), net: round2(usd.in - usd.out), cur: 'USD' });
+  }
   const cash = cashStatus(st, nowMs);
   cash.monthIn = by[CASH] ? round2(by[CASH].in) : 0;
   cash.monthOut = by[CASH] ? round2(by[CASH].out) : 0;
@@ -321,7 +398,7 @@ export function accountSummary(st, month, nowMs) {
 
 /* ───────── มูลค่าสุทธิ ───────── */
 
-const GOLD_QTY = 'ทองคำ — จำนวน', GOLD_PRICE = 'ทองคำ — ราคาต่อหน่วย';
+const GOLD_QTY = 'ทองคำ — จำนวน', GOLD_PRICE = 'ทองคำ — ราคาต่อหน่วย', DIME_ROW = 'Dime เงินสด';
 
 /** ค่าแถวที่กรอกเองของเดือน m: ว่าง → ยกจากเดือนก่อน (เฉพาะเดือน ≥ startMonth และไม่ใช่ ม.ค.) */
 function manualValue(r, m, s) {
@@ -334,9 +411,9 @@ function manualValue(r, m, s) {
 
 export function netWorth(st, month, nowMs) {
   const s = startMonth(st, st.yearBE), rows = (st.balanceSheet && st.balanceSheet.rows) || [];
-  const live = s && month >= s && month <= lastMonth(st, nowMs);
+  const live = s && month >= s && month <= lastMonth(st, nowMs), dime = live ? dimeView(st, month) : null;
   const val = r => r.auto ? (live ? balanceAt(st, r.account, st.yearBE, month) : (r.months && r.months[month] !== undefined ? Number(r.months[month]) || 0 : 0))
-    : manualValue(r, month, live ? s : 0);
+    : dime && dime.ready && String(r.label).indexOf(DIME_ROW) === 0 ? dime.totalThb : manualValue(r, month, live ? s : 0);
   let assets = 0, debt = 0, qty = 0, price = 0;
   rows.forEach(r => {
     const sec = String(r.section || '');
@@ -541,7 +618,8 @@ export function planAddDividend(st, p, ctx) {
   }
   const note = clean([p.ticker || '', p.currency === 'USD' ? '$' + fmtTerm(amount) + ' @' + fx : '', p.note || ''].join(' '));
   const thb = round2(termValue(term));
-  const n = setEntry(st, ctx, { month: month, type: T.DIV, categoryId: cat.id, categoryName: cat.name, amount: thb, expr: fx ? term : '', toAccount: account, note: note });
+  const n = setEntry(st, ctx, { month: month, type: T.DIV, categoryId: cat.id, categoryName: cat.name, amount: thb, expr: fx ? term : '', toAccount: account, note: note,
+    cur: fx ? 'USD' : 'THB', ticker: clean(p.ticker) });
   const st2 = applyWrites(st, [n.write]);
   return { writes: [n.write], result: { ok: true, id: n.id, month: month, thb: thb, fx: fx, account: account, newTotal: catTotal(st2, cat.key, month) } };
 }
@@ -553,6 +631,15 @@ function transferType(from, to) {
   return T.TRANSFER;
 }
 
+/** ยอดหลังโอนของสองฝั่ง (เฉพาะบัญชีที่แอปรู้ยอด) */
+function balancesAfter(st, accs, month) {
+  const linked = ((st.settings && st.settings.balMap) || []).map(b => b.account), s = startMonth(st, st.yearBE);
+  return accs.map(a => {
+    if (a === DIME) { const p = dimePockets(st, st.yearBE, month); return p.need.indexOf('THB') < 0 ? { account: a, value: p.thb } : null; }
+    return s && month >= s && linked.indexOf(a) >= 0 ? { account: a, value: balanceAt(st, a, st.yearBE, month) } : null;
+  }).filter(Boolean);
+}
+
 export function planTransfer(st, p, ctx) {
   const month = monthArg(p && p.month), amount = validateAmount(p && p.amount);
   const from = checkAccount(st, p.from), to = checkAccount(st, p.to);
@@ -562,7 +649,8 @@ export function planTransfer(st, p, ctx) {
   const type = transferType(from, to);
   const n = setEntry(st, ctx, { month: month, type: type, amount: amount, fromAccount: from, toAccount: to, note: clean(p.note) });
   const st2 = applyWrites(st, [n.write]);
-  return { writes: [n.write], result: { ok: true, id: n.id, type: type, month: month, amount: amount, from: from, to: to, card: cardStatus(st2, ctx.nowMs), cash: cashStatus(st2, ctx.nowMs) } };
+  return { writes: [n.write], result: { ok: true, id: n.id, type: type, month: month, amount: amount, from: from, to: to, after: balancesAfter(st2, [from, to], month),
+    card: cardStatus(st2, ctx.nowMs), cash: cashStatus(st2, ctx.nowMs) } };
 }
 
 export function planSetCash(st, p, ctx) {
@@ -580,13 +668,33 @@ export function planSetCash(st, p, ctx) {
   return { writes: [n.write], result: { ok: true, id: n.id, before: before, balance: counted, diff: diff } };
 }
 
+/** ปรับยอดกระเป๋า Dime ทีละกระเป๋า (ดอลลาร์กรอกเป็น $) · ครั้งแรกของแต่ละกระเป๋าบันทึกเสมอแม้ส่วนต่างเป็น 0 เพื่อให้รู้ว่าตั้งยอดแล้ว */
+function adjustPocket(st, p, ctx, month, actual) {
+  const cur = p.cur, usd = cur === 'USD';
+  checkAccount(st, DIME);
+  if (!inDimeEra(st.yearBE)) throw new Error('กระเป๋า Dime เริ่มนับตั้งแต่ ' + TH_MONTHS[DIME_START.month - 1] + ' ' + DIME_START.yearBE + ' — เปลี่ยนเป็นปีนั้นก่อน');
+  guardWrite(st, month, ctx.nowMs);
+  const k = dimePockets(st, st.yearBE, month), before = usd ? k.usd : k.thb, diff = round2(actual - before), first = k.need.indexOf(cur) >= 0;
+  const result = { ok: true, id: null, account: DIME, cur: cur, month: month, before: before, balance: actual, diff: diff };
+  if (Math.abs(diff) < 0.01 && !first) return { writes: [], result: Object.assign(result, { diff: 0 }) };
+  const fx = usd ? Number(st.settings && st.settings.fx) : 0, size = Math.abs(diff), sign = usd ? '$' : '';
+  if (usd && !(fx > 0)) throw new Error('ไม่พบอัตราแลกเปลี่ยน');
+  const expr = usd ? fmtTerm(size) + '*' + fx : '';
+  const n = setEntry(st, ctx, { month: month, type: T.ACC_ADJ, amount: usd ? round2(termValue(expr)) : size, expr: expr, cur: cur,
+    fromAccount: diff < 0 ? DIME : '', toAccount: diff < 0 ? '' : DIME,
+    note: (clean(p.note) ? clean(p.note) + ' · ' : '') + 'Dime ' + (usd ? 'ดอลลาร์' : 'บาท') + ' ยอดจริง ' + sign + actual + ' (เดิม ' + sign + before + ')' });
+  return { writes: [n.write], result: Object.assign(result, { id: n.id }) };
+}
+
 export function planAdjustBalance(st, p, ctx) {
   const acc = String(p && p.account || '').trim(), month = monthArg(p && p.month);
+  if (acc === DIME && p.cur !== 'THB' && p.cur !== 'USD') throw new Error('เลือกกระเป๋า Dime ที่จะปรับ (บาทหรือดอลลาร์)');
   const raw = String(p && p.amount != null ? p.amount : '').replace(/,/g, '').trim();
   let actual = Number(raw);
   if (raw === '' || isNaN(actual)) throw new Error('ใส่ยอดคงเหลือจริง (ตัวเลข)');
   actual = round2(actual);
   if (acc === CASH) throw new Error('เงินสดในมือ ให้ใช้ปุ่ม "ปรับยอด" ในกล่องเงินสด');
+  if (acc === DIME) return adjustPocket(st, p, ctx, month, actual);
   if (!((st.settings && st.settings.balMap) || []).some(b => b.account === acc)) throw new Error('บัญชี "' + acc + '" ไม่ได้ผูกกับงบดุล');
   const start = startMonth(st, st.yearBE);
   if (!start || month < start) throw new Error('งบดุลอัตโนมัติเริ่มตั้งแต่ ' + TH_MONTHS[(start || st.settings.balStart.month || 12) - 1] + ' — เลือกเดือนนั้นก่อน');
