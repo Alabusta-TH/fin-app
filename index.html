@@ -107,9 +107,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .todayhd h3{margin:0}
 .todayhd span{font-size:12.5px;color:var(--faint)}
 .todayhd .r{text-align:right;flex:none}
-.todayhd .r b{display:block;font-size:18px;font-weight:600;line-height:1.35}
-.todayhd .r small{display:block;font-size:12px;font-weight:600;color:var(--inc)}
-.todayhd .r .day-up,.hdh .dt.day-up{color:var(--inc)} .todayhd .r .day-down,.hdh .dt.day-down{color:var(--bad)}
+.dt.day-up{color:var(--inc)} .dt.day-down{color:var(--bad)}
 .grid{display:grid;gap:14px}
 .kpis{grid-template-columns:repeat(2,1fr)}
 @media (min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1.35fr 1fr}}
@@ -246,10 +244,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .hdh .dn{font-size:28px;font-weight:700;line-height:1;min-width:40px;text-align:center}
 .hdh .dw{flex:1;font-size:13.5px;color:var(--text);line-height:1.3}
 .hdh .dw small{display:block;color:var(--faint);font-size:12px}
-.hdh .dt{text-align:right;font-weight:700;font-size:15px;line-height:1.3;color:var(--text)}
-.hdh .dt small{display:block;font-weight:600;font-size:12px;color:var(--inc)}
-.hdh .dt .net{display:block;white-space:nowrap} .hdh .dt .net i{font-style:normal;font-weight:500;font-size:12px;color:var(--muted);margin-right:5px}
-.hdh .dt small.io{white-space:nowrap} .hdh .dt small.io i{font-style:normal;color:var(--muted);margin-left:8px}
+.dt{text-align:right;font-weight:700;font-size:15px;line-height:1.3;color:var(--text)}
+.dt small{display:block;font-weight:600;font-size:12px;color:var(--inc)}
+.dt .net{display:block;white-space:nowrap} .dt .net i{font-style:normal;font-weight:500;font-size:12px;color:var(--muted);margin-right:5px}
+.todayhd .dt .net{font-size:18px;color:inherit}
+.dt small.io{white-space:nowrap} .dt small.io i{font-style:normal;color:var(--muted);margin-left:8px}
 .ent2{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:12px;color:var(--text);min-height:56px}
 .ent2:hover,.ent2:focus-visible{background:var(--card2)}
 .ent2 .ic{width:38px;height:38px;border-radius:50%;flex:none}
@@ -627,7 +626,7 @@ input[type=date].field::-webkit-date-and-time-value{text-align:left}
           <button class="primary" id="saveBtn" disabled><svg class="i"><use href="#i-check"/></svg>บันทึก</button>
           <div class="hint" id="addHint"></div>
         </div>
-        <div class="card" id="addSide"><div class="todayhd"><div><h3>วันนี้บันทึกไปแล้ว</h3><span id="todayN"></span></div><div class="r" id="todaySum" hidden><span>รวมจ่ายวันนี้</span><b class="num"></b><small class="num"></small></div></div><div class="list" id="session"><div class="empty">วันนี้ยังไม่มีรายการ</div></div></div>
+        <div class="card" id="addSide"><div class="todayhd"><div><h3>วันนี้บันทึกไปแล้ว</h3><span id="todayN"></span></div><div class="r" id="todaySum" hidden><div class="dt num"></div></div></div><div class="list" id="session"><div class="empty">วันนี้ยังไม่มีรายการ</div></div></div>
       </div>
     </section>
 
@@ -1359,9 +1358,9 @@ function loadToday() {
 }
 /** v2.2 สีรายวัน: รับมากกว่าจ่าย = เขียว · จ่ายมากกว่ารับ = แดง · เท่ากัน = สีปกติ (ไม่นับโอน/ถอน/จ่ายบัตร/ปรับยอด) */
 function dayTone(inc, exp) { return Math.abs(inc - exp) < 0.005 ? '' : inc > exp ? 'day-up' : 'day-down'; }
-function dayNetHtml(inc, exp) {   // ยอดคงเหลือของวัน = รับ − จ่าย · วันที่มีทั้งรับและจ่ายโชว์ที่มาของยอดด้วย
+function dayNetHtml(inc, exp, netOnly) {   // ยอดคงเหลือของวัน = รับ − จ่าย · วันที่มีทั้งรับและจ่ายโชว์ที่มาของยอดด้วย (หน้าประวัติ)
   var net = Math.round((inc - exp) * 100) / 100, sign = net > 0 ? '+' : net < 0 ? '−' : '';
-  return (inc && exp ? '<small class="io">+' + nf2.format(inc) + '<i>−' + nf2.format(exp) + '</i></small>' : '') +
+  return (inc && exp && !netOnly ? '<small class="io">+' + nf2.format(inc) + '<i>−' + nf2.format(exp) + '</i></small>' : '') +
     '<span class="net"><i>คงเหลือ</i>' + sign + nf2.format(Math.abs(net)) + '</span>';
 }
 function renderToday() {
@@ -1385,14 +1384,13 @@ function renderToday() {
     items.push({ cat: s.cat, amt: s.amt, type: s.type, note: s.note, m: s.m, acc: s.acc, time: s.time, wait: !!h && s.m === S.month && s.type !== PAY });
   });
   items.sort(function (a, b) { return a.time === b.time ? 0 : !a.time ? 1 : !b.time ? -1 : a.time < b.time ? 1 : -1; });
-  // หัวการ์ด: จำนวนรายการทั้งหมด + ยอดจ่ายรวม (ไม่นับรายรับ และไม่นับโอน/ถอน/จ่ายบัตร เพราะเงินไม่ได้ถูกใช้ไป)
+  // หัวการ์ด: จำนวนรายการทั้งหมด + ยอดคงเหลือของวันนี้ = รับ − จ่าย (ยอดจ่ายไม่นับรายรับ และไม่นับโอน/ถอน/จ่ายบัตร เพราะเงินไม่ได้ถูกใช้ไป)
   var spent = items.reduce(function (n, s) { return s.type === 'รายรับ' || s.type === PAY ? n : n + s.amt; }, 0);
   $('#todayN').textContent = items.length ? items.length + ' รายการ' : '';
   $('#todaySum').hidden = !items.length;
   var got = items.reduce(function (n, s) { return s.type === 'รายรับ' ? n + s.amt : n; }, 0);
-  $('#todaySum b').textContent = (spent > 0 ? '−' : '') + nf2.format(spent);
-  $('#todaySum b').className = 'num ' + dayTone(got, spent);
-  $('#todaySum small').textContent = got > 0 ? 'รับ +' + nf2.format(got) : '';
+  $('#todaySum .dt').className = 'dt num ' + dayTone(got, spent);
+  $('#todaySum .dt').innerHTML = dayNetHtml(got, spent, true);
   $('#session').innerHTML = items.length ? items.map(function (s) {
     var inc = s.type === 'รายรับ', pay = s.type === PAY;
     var sub = [s.time ? s.time + ' น.' : '', s.m !== S.month ? 'ลงเดือน ' + TH_M[s.m - 1] : '', esc(s.acc), esc(s.note), s.wait ? '⏳ กำลังส่งเข้าชีต' : ''].filter(Boolean).join(' · ');
