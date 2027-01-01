@@ -186,9 +186,6 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .amount .cur{font-size:26px;color:var(--faint);font-weight:600}
 .amount input{width:100%;max-width:300px;border:0;background:none;outline:none;text-align:center;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;caret-color:var(--accent)}
 .amount input::placeholder{color:var(--line)}
-.quick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 18px}
-.quick button{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 14px;font-size:13.5px;color:var(--muted);min-height:38px}
-.quick button:hover{color:var(--text);border-color:var(--accent)}
 .lbl{display:block;font-size:13px;color:var(--muted);margin:16px 0 8px;font-weight:500}
 .gtitle{font-size:12.5px;color:var(--faint);margin:14px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -619,7 +616,6 @@ input[type=date].field::-webkit-date-and-time-value{text-align:left}
           </div>
           <label class="sr" for="amt">จำนวนเงิน</label>
           <div class="amount"><span class="cur">฿</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0" class="num"></div>
-          <div class="quick" data-for="amt"><button data-q="100">+100</button><button data-q="500">+500</button><button data-q="1000">+1,000</button><button data-q="0">ล้าง</button></div>
           <div id="catWrap"><span class="lbl">หมวดหมู่</span><div id="catChips"></div></div>
           <div id="txPresets" hidden><span class="lbl">ทางลัด</span><div class="chips"><button class="chip" data-preset="card">จ่ายค่าบัตรเครดิต</button><button class="chip" data-preset="cash">ถอนเงินสด</button></div></div>
           <div class="cardinfo" id="cardInfo" hidden></div>
@@ -2249,10 +2245,6 @@ document.addEventListener('click', function (e) {
     return validateAdd();
   }
   if (t.dataset.mkt) { S.mkt = t.dataset.mkt; $$('#itab-div .seg button').forEach(function (b) { b.classList.toggle('on', b === t); }); return renderTickers(); }
-  if (t.dataset.q !== undefined) {
-    var inp = t.parentNode.dataset.for === 'amt' ? $('#amt') : $('#damt');
-    inp.value = t.dataset.q === '0' ? '' : String(parseAmt(inp.value) + Number(t.dataset.q)); validateAdd(); return;
-  }
   if (t.dataset.row) return confirmInterest(Number(t.dataset.row));
   if (t.dataset.ecat) return openEdit(t.dataset.ecat, Number(t.dataset.eidx));
   if (t.dataset.hpay !== undefined) { S.hPay = t.dataset.hpay; return renderHistory(S.history && S.history.data); }
