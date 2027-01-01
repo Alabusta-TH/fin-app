@@ -15,7 +15,7 @@ export const T = {
   CARD: 'ชำระบัตรเครดิต', CARRY: 'ยกยอดบัตรเครดิต', WITHDRAW: 'ถอนเงินสด', DEPOSIT: 'ฝากเงินสด',
   TRANSFER: 'โอนระหว่างบัญชี', CASH_ADJ: 'ปรับยอดเงินสด', CASH_CARRY: 'ยกยอดเงินสด', ACC_ADJ: 'ปรับยอดบัญชี'
 };
-export const VERSION = { v: '2.3.1', date: '1 ม.ค. 2570', note: 'หน้าลงทุน: พอร์ต · ซื้อขาย · ปันผล · Jitta' };
+export const VERSION = { v: '2.3.2', date: '1 ม.ค. 2570', note: 'หน้าลงทุน: พอร์ต · ซื้อขาย · ปันผล · Jitta' };
 
 /* หน้าต่างที่ล็อกอินด้วย Google ไม่ได้ (ป็อปอัปค้าง): 'inapp' = เบราว์เซอร์ในแอปแชท/WebView, 'installed' = แอปที่ติดตั้งบนหน้าจอ, '' = เบราว์เซอร์ปกติ */
 export function loginWindow(ua, standalone) {

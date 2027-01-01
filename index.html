@@ -110,8 +110,6 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .todayhd .r b{display:block;font-size:18px;font-weight:600;line-height:1.35}
 .todayhd .r small{display:block;font-size:12px;font-weight:600;color:var(--inc)}
 .todayhd .r .day-up,.hdh .dt.day-up{color:var(--inc)} .todayhd .r .day-down,.hdh .dt.day-down{color:var(--bad)}
-.daykey{font-size:12px;color:var(--faint);padding:2px 10px 12px;line-height:1.6}
-.daykey b{font-weight:600}
 .grid{display:grid;gap:14px}
 .kpis{grid-template-columns:repeat(2,1fr)}
 @media (min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1.35fr 1fr}}
@@ -250,6 +248,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .hdh .dw small{display:block;color:var(--faint);font-size:12px}
 .hdh .dt{text-align:right;font-weight:700;font-size:15px;line-height:1.3;color:var(--text)}
 .hdh .dt small{display:block;font-weight:600;font-size:12px;color:var(--inc)}
+.hdh .dt .net{display:block;white-space:nowrap} .hdh .dt .net i{font-style:normal;font-weight:500;font-size:12px;color:var(--muted);margin-right:5px}
+.hdh .dt small.io{white-space:nowrap} .hdh .dt small.io i{font-style:normal;color:var(--muted);margin-left:8px}
 .ent2{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:12px;color:var(--text);min-height:56px}
 .ent2:hover,.ent2:focus-visible{background:var(--card2)}
 .ent2 .ic{width:38px;height:38px;border-radius:50%;flex:none}
@@ -1359,6 +1359,11 @@ function loadToday() {
 }
 /** v2.2 สีรายวัน: รับมากกว่าจ่าย = เขียว · จ่ายมากกว่ารับ = แดง · เท่ากัน = สีปกติ (ไม่นับโอน/ถอน/จ่ายบัตร/ปรับยอด) */
 function dayTone(inc, exp) { return Math.abs(inc - exp) < 0.005 ? '' : inc > exp ? 'day-up' : 'day-down'; }
+function dayNetHtml(inc, exp) {   // ยอดคงเหลือของวัน = รับ − จ่าย · วันที่มีทั้งรับและจ่ายโชว์ที่มาของยอดด้วย
+  var net = Math.round((inc - exp) * 100) / 100, sign = net > 0 ? '+' : net < 0 ? '−' : '';
+  return (inc && exp ? '<small class="io">+' + nf2.format(inc) + '<i>−' + nf2.format(exp) + '</i></small>' : '') +
+    '<span class="net"><i>คงเหลือ</i>' + sign + nf2.format(Math.abs(net)) + '</span>';
+}
 function renderToday() {
   var now = new Date(), tk = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate(), today = now.toDateString();
   var h = S.history && S.history.m === S.month ? S.history.data : null, items = [];
@@ -1830,10 +1835,11 @@ function renderHistory(h) {
       if (r.type === 'รายรับ') d.i += t.value; else d.e += t.value;
     });
   });
-  $('#hList').innerHTML = '<div class="daykey">สีตัวเลขของแต่ละวัน: <b class="up">เขียว</b> = วันนั้นรับมากกว่าจ่าย · <b class="down">แดง</b> = จ่ายมากกว่ารับ</div>' + order.map(function (k) {
+  $('#hList').innerHTML = order.map(function (k) {
     var g = days[k], dd = g.dd, e = 0, i = 0;
     g.list.forEach(function (x) { if (x.inc) i += x.t.value; else e += x.t.value; });
     var tot = (e ? '−' + nf2.format(e) : '') + (i ? (e ? '<small>+' + nf2.format(i) + '</small>' : '<small style="font-size:15px">+' + nf2.format(i) + '</small>') : '');
+    if (dd && !S.hFilter && !S.hPay) tot = dayNetHtml(i, e);   // เห็นครบทั้งวัน: รับ จ่าย และยอดคงเหลือของวันนั้น
     var head = dd
       ? '<span class="dn num">' + dd.d + '</span><span class="dw">' + TH_WD[new Date(dd.y, dd.m - 1, dd.d).getDay()] + '<small>' + TH_MF[dd.m - 1] + ' ' + (dd.y + 543) + '</small></span>'
       : '<span class="dn">–</span><span class="dw">ไม่ระบุวันที่<small>ยอดที่กรอกในชีตโดยตรง</small></span>';
